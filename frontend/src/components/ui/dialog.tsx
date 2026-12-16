@@ -31,7 +31,7 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 w-[min(440px,calc(100vw-32px))] max-h-[92vh] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[10px] border border-homey-soft-border border-t-[6px] border-t-homey-sage bg-homey-cream p-7 text-homey-dark shadow-xl focus:outline-none",
+        "fixed left-1/2 top-1/2 z-50 w-[min(440px,calc(100vw-32px))] max-h-[92vh] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[16px] border border-homey-soft-border border-t-4 border-t-homey-sage bg-homey-cream p-6 text-homey-dark shadow-[0_8px_24px_rgba(45,62,48,0.12)] focus:outline-none",
         className
       )}
       {...props}
@@ -46,7 +46,7 @@ const DialogHeader = ({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-1.5 mb-3.5", className)} {...props} />
+  <div className={cn("flex flex-col space-y-1.5 mb-4", className)} {...props} />
 );
 DialogHeader.displayName = "DialogHeader";
 
@@ -55,7 +55,7 @@ const DialogFooter = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn("mt-4 flex items-center justify-end gap-2.5", className)}
+    className={cn("mt-6 flex items-center justify-end gap-3", className)}
     {...props}
   />
 );
@@ -67,7 +67,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("font-heading text-[23px] font-semibold leading-tight text-homey-dark", className)}
+    className={cn("font-heading text-[22px] font-medium leading-[1.2] tracking-[-0.01em] text-homey-dark", className)}
     {...props}
   />
 ));
@@ -79,7 +79,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-[14.5px] text-homey-dark", className)}
+    className={cn("text-[14px] leading-relaxed text-homey-muted", className)}
     {...props}
   />
 ));

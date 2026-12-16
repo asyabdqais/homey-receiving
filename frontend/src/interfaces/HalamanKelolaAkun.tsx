@@ -303,10 +303,10 @@ export function HalamanKelolaAkun() {
 
   return (
     <section aria-labelledby="judul-kelola-akun">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-homey-soft-border pb-3.5">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-homey-soft-border pb-4">
         <h1
           id="judul-kelola-akun"
-          className="text-[26px] md:text-[32px] font-bold leading-tight"
+          className="font-heading text-[28px] md:text-[32px] font-medium leading-[1.15] tracking-[-0.015em] text-homey-dark"
         >
           Kelola Akun
         </h1>
@@ -316,7 +316,7 @@ export function HalamanKelolaAkun() {
       </div>
 
       {memuat ? (
-        <div className="rounded-[10px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-homey-muted">
+        <div className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
           Memuat daftar akun...
         </div>
       ) : (
@@ -340,15 +340,17 @@ export function HalamanKelolaAkun() {
                   <TableCell className="font-medium">
                     {item.nama_lengkap}
                   </TableCell>
-                  <TableCell>{item.nama_pengguna}</TableCell>
+                  <TableCell className="text-homey-muted">
+                    {item.nama_pengguna}
+                  </TableCell>
                   <TableCell>{formatLabelPeran(item.peran)}</TableCell>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className="whitespace-nowrap tabular-nums text-homey-muted">
                     {formatTanggalIndo(item.tanggal_dibuat)}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right">
                     {/* Baris akun administrator tidak memiliki tombol aksi apa pun */}
                     {!isBarisAdmin && (
-                      <div className="inline-flex items-center justify-end gap-1.5">
+                      <div className="inline-flex items-center justify-end gap-2">
                         <Button
                           type="button"
                           variant="outline"
@@ -397,8 +399,8 @@ export function HalamanKelolaAkun() {
           </DialogHeader>
 
           <form onSubmit={handleSimpanTambahAkun} noValidate>
-            <div className="mb-3.5">
-              <Label htmlFor="ak-tambah-nama" className="mb-1">
+            <div className="mb-4">
+              <Label htmlFor="ak-tambah-nama" className="mb-1.5">
                 Nama lengkap
               </Label>
               <Input
@@ -424,8 +426,8 @@ export function HalamanKelolaAkun() {
               )}
             </div>
 
-            <div className="mb-3.5">
-              <Label htmlFor="ak-tambah-user" className="mb-1">
+            <div className="mb-4">
+              <Label htmlFor="ak-tambah-user" className="mb-1.5">
                 Nama pengguna
               </Label>
               <Input
@@ -454,8 +456,8 @@ export function HalamanKelolaAkun() {
               )}
             </div>
 
-            <div className="mb-3.5">
-              <Label htmlFor="ak-tambah-sandi" className="mb-1">
+            <div className="mb-4">
+              <Label htmlFor="ak-tambah-sandi" className="mb-1.5">
                 Kata sandi
               </Label>
               <PasswordInput
@@ -481,8 +483,8 @@ export function HalamanKelolaAkun() {
               )}
             </div>
 
-            <div className="mb-2.5">
-              <Label htmlFor="ak-tambah-konfirmasi" className="mb-1">
+            <div className="mb-3">
+              <Label htmlFor="ak-tambah-konfirmasi" className="mb-1.5">
                 Konfirmasi kata sandi
               </Label>
               <PasswordInput
@@ -508,7 +510,7 @@ export function HalamanKelolaAkun() {
               )}
             </div>
 
-            <p className="mb-3 text-[13.5px] text-homey-muted">
+            <p className="mb-2 text-[13px] text-homey-muted">
               Peran akun: Karyawan
             </p>
 
@@ -543,8 +545,8 @@ export function HalamanKelolaAkun() {
           </DialogHeader>
 
           <form onSubmit={handleSimpanUbahAkun} noValidate>
-            <div className="mb-3.5">
-              <Label htmlFor="ak-ubah-nama" className="mb-1">
+            <div className="mb-4">
+              <Label htmlFor="ak-ubah-nama" className="mb-1.5">
                 Nama lengkap
               </Label>
               <Input
@@ -570,8 +572,8 @@ export function HalamanKelolaAkun() {
               )}
             </div>
 
-            <div className="mb-3.5">
-              <Label htmlFor="ak-ubah-user" className="mb-1">
+            <div className="mb-4">
+              <Label htmlFor="ak-ubah-user" className="mb-1.5">
                 Nama pengguna
               </Label>
               <Input
@@ -631,8 +633,8 @@ export function HalamanKelolaAkun() {
           </DialogHeader>
 
           <form onSubmit={handleSimpanGantiSandi} noValidate>
-            <div className="mb-3.5">
-              <Label htmlFor="ak-sandi-baru" className="mb-1">
+            <div className="mb-4">
+              <Label htmlFor="ak-sandi-baru" className="mb-1.5">
                 Kata sandi baru
               </Label>
               <PasswordInput
@@ -656,8 +658,8 @@ export function HalamanKelolaAkun() {
               )}
             </div>
 
-            <div className="mb-3.5">
-              <Label htmlFor="ak-sandi-konfirmasi" className="mb-1">
+            <div className="mb-4">
+              <Label htmlFor="ak-sandi-konfirmasi" className="mb-1.5">
                 Konfirmasi kata sandi
               </Label>
               <PasswordInput
@@ -709,11 +711,13 @@ export function HalamanKelolaAkun() {
           <DialogHeader>
             <DialogTitle>Hapus akun ini?</DialogTitle>
             <DialogDescription asChild>
-              <div className="mt-1 text-[15px] text-homey-dark">
+              <div className="mt-2 text-[14px] text-homey-dark">
                 {akunDipilih && (
-                  <p className="font-bold">{akunDipilih.nama_lengkap}</p>
+                  <p className="font-semibold text-homey-dark">
+                    {akunDipilih.nama_lengkap}
+                  </p>
                 )}
-                <p className="my-3 rounded-[6px] bg-homey-soft-tint px-3 py-2.5 text-[14px] leading-relaxed text-homey-dark">
+                <p className="mt-3 rounded-[8px] border border-homey-soft-border bg-homey-soft-tint px-3.5 py-2.5 text-[14px] leading-relaxed text-homey-dark">
                   Akun tidak bisa login lagi, sedangkan data barang yang pernah
                   ditambahkan tetap tersimpan.
                 </p>

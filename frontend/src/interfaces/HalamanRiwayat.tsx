@@ -123,10 +123,10 @@ export function HalamanRiwayat() {
 
   return (
     <section aria-labelledby="judul-riwayat">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-homey-soft-border pb-3.5">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-homey-soft-border pb-4">
         <h1
           id="judul-riwayat"
-          className="text-[26px] md:text-[32px] font-bold leading-tight"
+          className="font-heading text-[28px] md:text-[32px] font-medium leading-[1.15] tracking-[-0.015em] text-homey-dark"
         >
           Riwayat Barang Masuk
         </h1>
@@ -143,9 +143,9 @@ export function HalamanRiwayat() {
       </div>
 
       {/* Filter Rentang Tanggal (UC-09) */}
-      <div className="mb-6 flex flex-wrap items-start gap-3.5">
+      <div className="mb-6 flex flex-wrap items-start gap-4">
         <div className="min-w-[175px] flex-1 max-w-[260px]">
-          <Label htmlFor="riwayat-dari-tanggal" className="mb-1">
+          <Label htmlFor="riwayat-dari-tanggal" className="mb-1.5">
             Dari tanggal
           </Label>
           <Input
@@ -160,7 +160,7 @@ export function HalamanRiwayat() {
         </div>
 
         <div className="min-w-[175px] flex-1 max-w-[260px]">
-          <Label htmlFor="riwayat-sampai-tanggal" className="mb-1">
+          <Label htmlFor="riwayat-sampai-tanggal" className="mb-1.5">
             Sampai tanggal
           </Label>
           <Input
@@ -178,14 +178,14 @@ export function HalamanRiwayat() {
             <p
               id="err-riwayat-sampai"
               role="alert"
-              className="mt-1 text-[13px] text-homey-danger"
+              className="mt-1.5 text-[13px] text-homey-danger"
             >
               {errRentang}
             </p>
           )}
         </div>
 
-        <div className="pt-[24px]">
+        <div className="pt-6">
           <Button type="button" onClick={handleTampilkan}>
             Tampilkan
           </Button>
@@ -193,17 +193,17 @@ export function HalamanRiwayat() {
       </div>
 
       {!memuat && total > 0 && (
-        <p className="mb-3 text-[14.5px] text-homey-muted">
+        <p className="mb-4 text-[14px] tabular-nums text-homey-muted">
           {daftarRiwayat.length} dari {total} data
         </p>
       )}
 
       {memuat ? (
-        <div className="rounded-[10px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-homey-muted">
+        <div className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
           Memuat riwayat aktivitas...
         </div>
       ) : daftarRiwayat.length === 0 ? (
-        <p className="rounded-[10px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-homey-muted">
+        <p className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
           Data tidak ditemukan
         </p>
       ) : (
@@ -235,28 +235,30 @@ export function HalamanRiwayat() {
                 return (
                   <React.Fragment key={item.id_barang}>
                     {tampilkanHeaderTanggal && (
-                      <TableRow className="bg-homey-soft-tint hover:bg-homey-soft-tint">
+                      <TableRow className="bg-homey-soft-tint/70 hover:bg-homey-soft-tint/70">
                         <TableCell
                           colSpan={6}
-                          className="border-l-[5px] border-l-homey-sage py-2.5 font-heading text-[16px] font-semibold text-homey-dark"
+                          className="border-l-4 border-l-homey-sage py-2.5 font-heading text-[16px] font-medium text-homey-dark"
                         >
                           {formatTanggalIndo(tglSaatIni)}
                         </TableCell>
                       </TableRow>
                     )}
                     <TableRow>
-                      <TableCell className="whitespace-nowrap">
+                      <TableCell className="whitespace-nowrap tabular-nums text-homey-muted">
                         {formatTanggalIndo(tglSaatIni)}
                       </TableCell>
                       <TableCell className="font-medium">
                         {item.nama_barang}
                       </TableCell>
                       <TableCell>{item.kategori}</TableCell>
-                      <TableCell className="whitespace-nowrap">
+                      <TableCell className="whitespace-nowrap tabular-nums">
                         {item.jumlah} {item.satuan}
                       </TableCell>
                       <TableCell>{item.pemasok}</TableCell>
-                      <TableCell>{item.nama_penambah}</TableCell>
+                      <TableCell className="text-homey-muted">
+                        {item.nama_penambah}
+                      </TableCell>
                     </TableRow>
                   </React.Fragment>
                 );

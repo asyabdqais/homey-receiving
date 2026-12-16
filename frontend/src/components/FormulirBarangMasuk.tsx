@@ -219,23 +219,23 @@ export function FormulirBarangMasuk({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="mx-auto grid max-w-[780px] grid-cols-1 md:grid-cols-2 gap-x-6 rounded-[10px] border border-homey-soft-tint border-t-[6px] border-t-homey-sage bg-homey-surface p-5 md:p-7"
+        className="mx-auto grid max-w-[780px] grid-cols-1 md:grid-cols-2 gap-x-6 rounded-[12px] border border-homey-soft-border border-t-4 border-t-homey-sage bg-homey-surface p-6 md:p-8 shadow-[0_1px_2px_rgba(45,62,48,0.04)]"
       >
-        <h1 className="md:col-span-2 mb-4 text-[23px] font-semibold">
+        <h1 className="md:col-span-2 mb-6 font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.01em] text-homey-dark">
           {judul}
         </h1>
 
         {errorServer && (
           <div
             role="alert"
-            className="md:col-span-2 mb-4 rounded-[6px] border border-homey-danger-border bg-[#f9ebe7] px-3.5 py-2.5 text-[14px] text-homey-danger"
+            className="md:col-span-2 mb-4 rounded-[8px] border border-homey-danger-border bg-[#f9ebe7] px-4 py-3 text-[14px] text-homey-danger"
           >
             {errorServer}
           </div>
         )}
 
         {/* Tanggal diterima */}
-        <div className="mb-3.5">
+        <div className="mb-4">
           <Label htmlFor="fm-tanggal" requiredMark className="mb-1">
             Tanggal diterima
           </Label>
@@ -266,7 +266,7 @@ export function FormulirBarangMasuk({
         </div>
 
         {/* Nama barang */}
-        <div className="mb-3.5">
+        <div className="mb-4">
           <Label htmlFor="fm-nama" requiredMark className="mb-1">
             Nama barang
           </Label>
@@ -294,7 +294,7 @@ export function FormulirBarangMasuk({
         </div>
 
         {/* Kategori */}
-        <div className="mb-3.5">
+        <div className="mb-4">
           <Label htmlFor="fm-kategori" requiredMark className="mb-1">
             Kategori
           </Label>
@@ -311,7 +311,7 @@ export function FormulirBarangMasuk({
             }}
             aria-invalid={errors.kategori ? true : undefined}
             aria-describedby={errors.kategori ? "err-fm-kategori" : undefined}
-            className={`w-full rounded-[6px] border bg-homey-surface px-3 py-2.5 text-[15px] text-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage ${
+            className={`h-10 w-full rounded-[8px] border bg-homey-surface px-3 text-[15px] text-homey-dark transition-colors duration-150 focus-visible:border-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-homey-sage ${
               errors.kategori
                 ? "border-homey-danger"
                 : "border-homey-soft-border"
@@ -355,7 +355,7 @@ export function FormulirBarangMasuk({
         </div>
 
         {/* Jumlah */}
-        <div className="mb-3.5">
+        <div className="mb-4">
           <Label htmlFor="fm-jumlah" requiredMark className="mb-1">
             Jumlah
           </Label>
@@ -384,7 +384,7 @@ export function FormulirBarangMasuk({
         </div>
 
         {/* Satuan */}
-        <div className="mb-3.5">
+        <div className="mb-4">
           <Label htmlFor="fm-satuan" requiredMark className="mb-1">
             Satuan
           </Label>
@@ -401,7 +401,7 @@ export function FormulirBarangMasuk({
             }}
             aria-invalid={errors.satuan ? true : undefined}
             aria-describedby={errors.satuan ? "err-fm-satuan" : undefined}
-            className={`w-full rounded-[6px] border bg-homey-surface px-3 py-2.5 text-[15px] text-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage ${
+            className={`h-10 w-full rounded-[8px] border bg-homey-surface px-3 text-[15px] text-homey-dark transition-colors duration-150 focus-visible:border-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-homey-sage ${
               errors.satuan ? "border-homey-danger" : "border-homey-soft-border"
             }`}
           >
@@ -443,7 +443,7 @@ export function FormulirBarangMasuk({
         </div>
 
         {/* Pemasok atau pengirim */}
-        <div className="mb-3.5">
+        <div className="mb-4">
           <Label htmlFor="fm-pemasok" requiredMark className="mb-1">
             Pemasok atau pengirim
           </Label>
@@ -471,7 +471,7 @@ export function FormulirBarangMasuk({
         </div>
 
         {/* Catatan (opsional) */}
-        <div className="md:col-span-2 mb-3.5">
+        <div className="md:col-span-2 mb-4">
           <Label
             htmlFor="fm-catatan"
             optionalText="(opsional)"
@@ -487,12 +487,12 @@ export function FormulirBarangMasuk({
         </div>
 
         {/* Foto barang */}
-        <div className="md:col-span-2 mb-3">
+        <div className="md:col-span-2 mb-4">
           <Label requiredMark className="mb-1">
             Foto barang
           </Label>
-          <div className="my-1.5 flex items-center gap-4">
-            <div className="grid h-[112px] w-[110px] shrink-0 place-items-center overflow-hidden rounded-[8px] bg-homey-soft-tint font-heading text-[40px] font-bold text-[#2D3E30]/50">
+          <div className="my-2 flex items-center gap-4">
+            <div className="grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-[8px] border border-homey-soft-border bg-homey-soft-tint font-heading text-[36px] font-medium text-[#2D3E30]/45">
               {urlPratinjau ? (
                 <img
                   src={urlPratinjau}
@@ -548,7 +548,7 @@ export function FormulirBarangMasuk({
           </div>
 
           {fileFoto && (
-            <small className="mb-1 block text-[12.5px] text-homey-dark">
+            <small className="mb-1 block text-[13px] tabular-nums text-homey-dark">
               Berkas dipilih: {fileFoto.name} (
               {(fileFoto.size / (1024 * 1024)).toFixed(2)} MB)
             </small>
@@ -568,7 +568,7 @@ export function FormulirBarangMasuk({
         </div>
 
         {/* Tombol Batal & Simpan */}
-        <div className="md:col-span-2 mt-2 flex items-center justify-end gap-2.5">
+        <div className="md:col-span-2 mt-2 flex items-center justify-end gap-3 border-t border-homey-soft-border/60 pt-5">
           <Button
             type="button"
             variant="outline"

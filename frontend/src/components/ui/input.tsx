@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface InputProps
@@ -14,8 +15,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         ref={ref}
         aria-invalid={hasError ? true : undefined}
         className={cn(
-          "flex w-full rounded-[6px] border border-homey-soft-border bg-homey-surface px-3 py-2.5 text-[15px] text-homey-dark placeholder:text-homey-muted/70 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-homey-sage disabled:cursor-not-allowed disabled:opacity-50",
-          hasError && "border-homey-danger focus-visible:outline-homey-danger",
+          "flex h-10 w-full rounded-[8px] border border-homey-soft-border bg-homey-surface px-3 text-[15px] text-homey-dark placeholder:text-homey-muted/75 transition-colors duration-150 focus-visible:border-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-homey-sage disabled:cursor-not-allowed disabled:opacity-50",
+          hasError && "border-homey-danger focus-visible:border-homey-danger focus-visible:outline-homey-danger",
           className
         )}
         {...props}
@@ -45,7 +46,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
           className={cn(
             "pr-11",
             variantStyle === "login" &&
-              "rounded-[14px] border-2 border-homey-sage bg-homey-surface px-4 py-3 text-homey-dark",
+              "h-12 rounded-[8px] border border-homey-sage bg-homey-surface px-4 text-homey-dark focus-visible:border-homey-cream focus-visible:outline-homey-sage",
             variantStyle === "login" && hasError && "border-[#f2a894]",
             className
           )}
@@ -56,37 +57,12 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
           onClick={() => setTerlihat((prev) => !prev)}
           aria-label={terlihat ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
           aria-pressed={terlihat}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 grid h-8 w-8 place-items-center rounded-[8px] text-homey-muted transition-colors hover:bg-homey-soft-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage cursor-pointer"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 grid h-8 w-8 place-items-center rounded-[6px] text-homey-muted transition-colors duration-150 hover:bg-homey-soft-tint hover:text-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage cursor-pointer"
         >
           {terlihat ? (
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
+            <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           ) : (
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 9.5c2.3 4.2 5.6 6.2 9 6.2s6.7-2 9-6.2M12 15.7v3.3M7 14.5l-1.6 2.8M17 14.5l1.6 2.8" />
-            </svg>
+            <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           )}
         </button>
       </div>

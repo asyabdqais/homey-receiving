@@ -33,9 +33,9 @@ export function KartuBarang({
   const inisial = (barang.nama_barang || "?").trim().charAt(0).toUpperCase();
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-[10px] border border-homey-soft-tint bg-homey-surface transition-colors">
+    <article className="flex flex-col overflow-hidden rounded-[12px] border border-homey-soft-border bg-homey-surface shadow-[0_1px_2px_rgba(45,62,48,0.04)] transition-colors duration-150 hover:border-homey-sage">
       <div
-        className="relative grid h-[168px] place-items-center overflow-hidden font-heading text-[44px] font-bold text-[#2D3E30]/50"
+        className="relative grid h-44 place-items-center overflow-hidden font-heading text-[40px] font-medium text-[#2D3E30]/45"
         style={{ backgroundColor: warnaPlaceholder(barang.id_barang) }}
       >
         {urlFoto && !gambarGagal ? (
@@ -49,39 +49,41 @@ export function KartuBarang({
         ) : (
           <span aria-hidden="true">{inisial}</span>
         )}
-        <span className="absolute left-2 top-2 max-w-[calc(100%-16px)] truncate rounded-[4px] bg-homey-surface px-2.5 py-0.5 text-[12px] font-semibold text-homey-dark shadow-sm">
+        <span className="absolute left-2 top-2 max-w-[calc(100%-16px)] truncate rounded-[6px] border border-homey-soft-border/80 bg-homey-surface/95 px-2.5 py-0.5 text-[12px] font-medium text-homey-dark">
           {barang.kategori}
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col gap-0.5 px-3.5 py-3">
-        <h4 className="font-sans text-[17px] font-bold leading-snug text-homey-dark">
+      <div className="flex flex-1 flex-col gap-1 p-4">
+        <h4 className="font-sans text-[16px] font-semibold leading-snug text-homey-dark">
           {barang.nama_barang}
         </h4>
-        <span className="text-[14px] text-homey-muted">
+        <span className="text-[14px] font-medium tabular-nums text-homey-dark/85">
           {barang.jumlah} {barang.satuan}
         </span>
         <span className="text-[14px] text-homey-muted">{barang.pemasok}</span>
         {barang.catatan && (
-          <span className="mt-0.5 line-clamp-2 text-[13px] italic text-homey-muted">
+          <span className="mt-1 line-clamp-2 text-[13px] text-homey-muted">
             Catatan: {barang.catatan}
           </span>
         )}
 
-        <small className="mt-1.5 text-[12.5px] text-homey-muted">
-          Ditambahkan oleh {barang.nama_penambah}
-          {jamTambah ? `, ${jamTambah}` : ""}
-        </small>
-
-        {barang.nama_pengubah && (
-          <small className="text-[12.5px] text-homey-muted">
-            Diubah oleh {barang.nama_pengubah}
-            {jamUbah ? `, ${jamUbah}` : ""}
+        <div className="mt-2 flex flex-col gap-0.5 border-t border-homey-soft-border/50 pt-2">
+          <small className="text-[12px] tabular-nums text-homey-muted">
+            Ditambahkan oleh {barang.nama_penambah}
+            {jamTambah ? `, ${jamTambah}` : ""}
           </small>
-        )}
+
+          {barang.nama_pengubah && (
+            <small className="text-[12px] tabular-nums text-homey-muted">
+              Diubah oleh {barang.nama_pengubah}
+              {jamUbah ? `, ${jamUbah}` : ""}
+            </small>
+          )}
+        </div>
 
         {tampilkanAksi && (barang.boleh_ubah || barang.boleh_hapus) && (
-          <div className="mt-auto flex items-center gap-2 pt-2.5">
+          <div className="mt-auto flex items-center gap-2 pt-3">
             {barang.boleh_ubah && onEdit && (
               <Button
                 type="button"

@@ -120,10 +120,10 @@ export function HalamanDataBarang() {
 
   return (
     <section aria-labelledby="judul-data-barang">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-homey-soft-border pb-3.5">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-homey-soft-border pb-4">
         <h1
           id="judul-data-barang"
-          className="text-[26px] md:text-[32px] font-bold leading-tight"
+          className="font-heading text-[28px] md:text-[32px] font-medium leading-[1.15] tracking-[-0.015em] text-homey-dark"
         >
           Data Barang Masuk
         </h1>
@@ -138,9 +138,9 @@ export function HalamanDataBarang() {
       </div>
 
       {/* Bar Pencarian dan Filter */}
-      <div className="mb-6 flex flex-wrap items-end gap-3.5">
+      <div className="mb-6 flex flex-wrap items-end gap-4">
         <div className="min-w-[220px] flex-[2]">
-          <Label htmlFor="filter-cari-barang" className="mb-1">
+          <Label htmlFor="filter-cari-barang" className="mb-1.5">
             Cari barang
           </Label>
           <Input
@@ -155,7 +155,7 @@ export function HalamanDataBarang() {
         </div>
 
         <div className="min-w-[170px] flex-1">
-          <Label htmlFor="filter-kategori" className="mb-1">
+          <Label htmlFor="filter-kategori" className="mb-1.5">
             Kategori
           </Label>
           <select
@@ -165,7 +165,7 @@ export function HalamanDataBarang() {
               setKategori(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-[6px] border border-homey-soft-border bg-homey-surface px-3 py-2.5 text-[15px] text-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage"
+            className="h-10 w-full rounded-[8px] border border-homey-soft-border bg-homey-surface px-3 text-[15px] text-homey-dark transition-colors duration-150 focus-visible:border-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-homey-sage"
           >
             <option value="">Semua</option>
             <option value="Belanjaan">Belanjaan</option>
@@ -175,7 +175,7 @@ export function HalamanDataBarang() {
         </div>
 
         <div className="min-w-[170px] flex-1">
-          <Label htmlFor="filter-tanggal" className="mb-1">
+          <Label htmlFor="filter-tanggal" className="mb-1.5">
             Tanggal
           </Label>
           <Input
@@ -191,27 +191,27 @@ export function HalamanDataBarang() {
       </div>
 
       {!memuat && total > 0 && (
-        <p className="mb-3 text-[14.5px] text-homey-muted">
+        <p className="mb-4 text-[14px] tabular-nums text-homey-muted">
           {daftarBarang.length} dari {total} data
         </p>
       )}
 
       {memuat ? (
-        <div className="rounded-[10px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-homey-muted">
+        <div className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
           Memuat data barang masuk...
         </div>
       ) : daftarBarang.length === 0 ? (
-        <p className="rounded-[10px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-homey-muted">
+        <p className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
           Data tidak ditemukan
         </p>
       ) : (
         <>
           {grupPerTanggal.map((grup) => (
-            <div key={grup.tanggal} className="mb-9">
-              <h2 className="my-1.5 mb-3.5 border-l-[5px] border-homey-sage pl-3 font-heading text-[19px] font-semibold">
+            <div key={grup.tanggal} className="mb-8">
+              <h2 className="mb-4 border-l-4 border-homey-sage pl-3 font-heading text-[18px] font-medium leading-snug text-homey-dark">
                 {formatTanggalIndo(grup.tanggal)}
               </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-7">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-6">
                 {grup.items.map((barang) => (
                   <KartuBarang
                     key={barang.id_barang}
@@ -245,17 +245,19 @@ export function HalamanDataBarang() {
           <DialogHeader>
             <DialogTitle>Hapus data ini?</DialogTitle>
             <DialogDescription asChild>
-              <div className="mt-1 text-[15px] text-homey-dark">
+              <div className="mt-2 text-[14px] text-homey-dark">
                 {targetHapus && (
-                  <p className="leading-relaxed">
-                    <strong>{targetHapus.nama_barang}</strong>
+                  <p className="leading-relaxed tabular-nums">
+                    <strong className="font-semibold">
+                      {targetHapus.nama_barang}
+                    </strong>
                     <br />
                     {formatTanggalIndo(targetHapus.tanggal_diterima)}
                     <br />
                     {targetHapus.jumlah} {targetHapus.satuan}
                   </p>
                 )}
-                <p className="my-3 rounded-[6px] bg-homey-soft-tint px-3 py-2.5 text-[14px] font-medium text-homey-dark">
+                <p className="mt-3 rounded-[8px] border border-homey-soft-border bg-homey-soft-tint px-3.5 py-2.5 text-[14px] font-medium text-homey-dark">
                   Data tidak bisa dikembalikan.
                 </p>
               </div>

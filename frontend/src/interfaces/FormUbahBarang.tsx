@@ -87,7 +87,7 @@ export function FormUbahBarang() {
 
   if (memuat) {
     return (
-      <div className="mx-auto max-w-[780px] rounded-[10px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-homey-muted">
+      <div className="mx-auto max-w-[780px] rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
         Memuat formulir ubah barang...
       </div>
     );

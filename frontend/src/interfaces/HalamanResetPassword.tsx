@@ -44,14 +44,15 @@ export function HalamanResetPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-homey-cream px-5 pt-20 pb-12">
+    <div className="min-h-screen bg-homey-cream px-4 pt-20 pb-12">
       <Button
         type="button"
         variant="subtle"
+        size="sm"
         onClick={() => navigate("/login")}
-        className="fixed left-5 top-5 md:left-8 md:top-6 z-10"
+        className="fixed left-4 top-4 md:left-8 md:top-6 z-10 h-9 px-3"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         Kembali ke halaman login
       </Button>
 
@@ -60,26 +61,26 @@ export function HalamanResetPassword() {
           type="button"
           onClick={() => navigate("/login")}
           aria-label="Kembali ke halaman login HOMEY"
-          className="mx-auto mb-6 block cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage rounded"
+          className="mx-auto mb-6 block cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage rounded-[6px]"
         >
           <img
             src="/logo-homey-dark.png"
             alt="HOMEY"
-            className="mx-auto block w-[240px] max-w-[70%] h-auto"
+            className="mx-auto block w-[220px] max-w-[70%] h-auto"
           />
         </button>
 
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="rounded-[10px] border border-homey-soft-tint border-t-[6px] border-t-homey-sage bg-homey-surface p-7"
+          className="rounded-[12px] border border-homey-soft-border border-t-4 border-t-homey-sage bg-homey-surface p-6 shadow-[0_1px_2px_rgba(45,62,48,0.04)]"
         >
-          <h1 className="mb-4 text-[26px] font-semibold leading-tight">
+          <h1 className="mb-4 font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.01em] text-homey-dark">
             Reset Kata Sandi
           </h1>
 
           <div className="mb-4">
-            <Label htmlFor="reset-email" className="mb-1">
+            <Label htmlFor="reset-email" className="mb-1.5">
               Email
             </Label>
             <Input
@@ -102,7 +103,7 @@ export function HalamanResetPassword() {
               <p
                 id="err-reset-email"
                 role="alert"
-                className="mt-1 text-[13px] text-homey-danger"
+                className="mt-1.5 text-[13px] text-homey-danger"
               >
                 {errEmail}
               </p>
@@ -112,7 +113,7 @@ export function HalamanResetPassword() {
           {pesanSukses && (
             <div
               role="status"
-              className="mb-4 rounded-[6px] bg-homey-soft-tint p-3 text-[13.5px] text-homey-dark"
+              className="mb-4 rounded-[8px] border border-homey-soft-border bg-homey-soft-tint px-3.5 py-2.5 text-[14px] text-homey-dark"
             >
               {pesanSukses}
             </div>

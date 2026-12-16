@@ -72,17 +72,17 @@ export function Beranda() {
 
   return (
     <section aria-labelledby="judul-beranda">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-homey-soft-border pb-3.5">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-homey-soft-border pb-4">
         <h1
           id="judul-beranda"
-          className="text-[26px] md:text-[32px] font-bold leading-tight"
+          className="font-heading text-[28px] md:text-[32px] font-medium leading-[1.15] tracking-[-0.015em] text-homey-dark"
         >
           Beranda
         </h1>
         <button
           type="button"
           onClick={toggleTelusuriTanggal}
-          className="text-[14px] text-homey-dark underline cursor-pointer hover:text-homey-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage rounded-sm"
+          className="text-[14px] font-medium text-homey-dark underline underline-offset-4 cursor-pointer transition-colors duration-150 hover:text-homey-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage rounded-sm"
         >
           {bukaTelusuriTanggal
             ? "Tutup telusuri tanggal"
@@ -91,9 +91,9 @@ export function Beranda() {
       </div>
 
       {bukaTelusuriTanggal && (
-        <div className="mb-6 flex flex-wrap items-end gap-3.5">
+        <div className="mb-6 flex flex-wrap items-end gap-4">
           <div className="min-w-[200px] max-w-[280px] flex-1">
-            <Label htmlFor="beranda-pilih-tanggal" className="mb-1">
+            <Label htmlFor="beranda-pilih-tanggal" className="mb-1.5">
               Pilih tanggal
             </Label>
             <Input
@@ -123,28 +123,28 @@ export function Beranda() {
       )}
 
       {tanggalFilter && !memuat && total > 0 && (
-        <p className="mb-3 text-[14.5px] text-homey-muted">
+        <p className="mb-4 text-[14px] tabular-nums text-homey-muted">
           {daftarBarang.length} dari {total} data pada{" "}
           {formatTanggalIndo(tanggalFilter)}
         </p>
       )}
 
       {memuat ? (
-        <div className="rounded-[10px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-homey-muted">
+        <div className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
           Memuat data barang masuk...
         </div>
       ) : daftarBarang.length === 0 ? (
-        <p className="rounded-[10px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-homey-muted">
+        <p className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
           Data tidak ditemukan
         </p>
       ) : (
         <>
           {grupPerTanggal.map((grup) => (
-            <div key={grup.tanggal} className="mb-9">
-              <h2 className="my-1.5 mb-3.5 border-l-[5px] border-homey-sage pl-3 font-heading text-[19px] font-semibold">
+            <div key={grup.tanggal} className="mb-8">
+              <h2 className="mb-4 border-l-4 border-homey-sage pl-3 font-heading text-[18px] font-medium leading-snug text-homey-dark">
                 {formatTanggalIndo(grup.tanggal)}
               </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-7">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-6">
                 {grup.items.map((barang) => (
                   <KartuBarang
                     key={barang.id_barang}

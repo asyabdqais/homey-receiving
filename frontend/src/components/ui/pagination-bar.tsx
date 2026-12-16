@@ -19,11 +19,12 @@ export function PaginationBar({
   return (
     <nav
       aria-label="Navigasi halaman"
-      className="mt-4 flex flex-wrap items-center justify-center gap-1.5"
+      className="mt-8 flex flex-wrap items-center justify-center gap-2"
     >
       <Button
         type="button"
         variant="outline"
+        size="sm"
         disabled={currentPage <= 1}
         onClick={() => onPageChange(currentPage - 1)}
       >
@@ -37,8 +38,9 @@ export function PaginationBar({
             key={p}
             type="button"
             variant={aktif ? "default" : "outline"}
+            size="sm"
             aria-current={aktif ? "page" : undefined}
-            className={cn("min-w-[40px]", aktif && "font-semibold")}
+            className={cn("min-w-[36px] tabular-nums", aktif && "font-semibold")}
             onClick={() => onPageChange(p)}
           >
             {p}
@@ -49,6 +51,7 @@ export function PaginationBar({
       <Button
         type="button"
         variant="outline"
+        size="sm"
         disabled={currentPage >= totalPages}
         onClick={() => onPageChange(currentPage + 1)}
       >

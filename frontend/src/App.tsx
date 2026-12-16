@@ -27,10 +27,12 @@ function RuteTerproteksi() {
   }
 
   return (
-    <div className="min-h-screen bg-homey-cream">
+    <div className="min-h-screen bg-homey-cream lg:flex">
       <NavbarHomey />
-      <main className="mx-auto max-w-[1440px] px-4 md:px-14 pt-6 md:pt-8 pb-16">
-        <Outlet />
+      <main className="min-w-0 flex-1 px-4 md:px-8 lg:px-10 pt-6 md:pt-8 pb-16">
+        <div className="mx-auto max-w-[1440px]">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

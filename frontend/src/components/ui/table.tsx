@@ -5,10 +5,10 @@ const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="w-full overflow-x-auto rounded-[10px] border border-homey-soft-tint bg-homey-surface">
+  <div className="w-full overflow-x-auto rounded-[12px] border border-homey-soft-border bg-homey-surface shadow-[0_1px_2px_rgba(45,62,48,0.04)]">
     <table
       ref={ref}
-      className={cn("w-full border-collapse text-left text-[15px]", className)}
+      className={cn("w-full border-collapse text-left text-[14px]", className)}
       {...props}
     />
   </div>
@@ -42,7 +42,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-t border-[#e8ebda] transition-colors hover:bg-[#f1f0e2]",
+      "border-t border-homey-soft-border/60 transition-colors duration-150 hover:bg-homey-soft-tint/45",
       className
     )}
     {...props}
@@ -57,7 +57,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "whitespace-nowrap px-4 py-3 text-left font-semibold text-homey-dark",
+      "whitespace-nowrap px-4 py-3 text-left text-[13px] font-semibold text-homey-dark",
       className
     )}
     {...props}
@@ -71,7 +71,7 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("px-4 py-3 align-middle text-homey-dark", className)}
+    className={cn("px-4 py-3 align-middle text-[14px] text-homey-dark", className)}
     {...props}
   />
 ));

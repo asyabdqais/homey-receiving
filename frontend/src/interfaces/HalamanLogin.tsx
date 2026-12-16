@@ -54,46 +54,34 @@ export function HalamanLogin() {
   };
 
   return (
-    <div className="relative grid min-h-screen place-items-center bg-homey-cream md:bg-[linear-gradient(90deg,#F7F4EC_50%,#9FB291_50%)] px-5 py-7">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none hidden md:block absolute left-[50px] top-[50px] h-[135px] w-[135px]"
-        style={{
-          background:
-            "radial-gradient(circle, #B9C6AB 10px, transparent 10.5px) 0 0 / 45px 45px",
-        }}
-      />
-
-      <div className="relative grid w-full max-w-[1040px] md:min-h-[600px] grid-cols-1 md:grid-cols-2 overflow-hidden rounded-[28px] md:rounded-[44px] border border-homey-soft-border shadow-[0_30px_60px_rgba(45,62,48,0.25)]">
+    <div className="grid min-h-screen place-items-center bg-homey-cream px-4 py-8">
+      <div className="grid w-full max-w-[960px] md:min-h-[560px] grid-cols-1 md:grid-cols-2 overflow-hidden rounded-[20px] border border-homey-soft-border bg-homey-surface shadow-[0_8px_24px_rgba(45,62,48,0.08)]">
         {/* Panel Brand HOMEY */}
-        <div className="relative flex min-h-[210px] flex-col items-center justify-center bg-homey-surface p-10 md:p-12">
+        <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 bg-homey-surface p-8 md:p-12 text-center">
           <img
             src="/logo-homey-dark.png"
             alt="HOMEY"
-            className="block w-[min(250px,70%)] md:w-[min(380px,74%)] h-auto select-none"
+            className="block w-[min(220px,68%)] md:w-[min(320px,76%)] h-auto select-none"
           />
-          <div
-            aria-hidden="true"
-            className="hidden md:flex absolute bottom-16 left-16 right-16 flex-col gap-[7px]"
-          >
-            <span className="block h-[7px] w-full rounded-[4px] bg-[#D9DFCB]" />
-            <span className="block h-[7px] w-3/4 rounded-[4px] bg-[#C7D0B8]" />
-            <span className="block h-[7px] w-1/2 rounded-[4px] bg-[#B4C0A4]" />
-          </div>
+          <p className="max-w-[280px] text-[14px] leading-relaxed text-homey-muted">
+            Sistem pencatatan dan pemantauan penerimaan barang masuk
+          </p>
         </div>
 
         {/* Panel Form Login */}
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="flex flex-col justify-center bg-homey-dark px-7 py-10 md:px-16 md:py-14 text-[#EEF0E4]"
+          className="flex flex-col justify-center bg-homey-dark px-6 py-10 md:px-12 md:py-12 text-homey-cream"
         >
-          <h1 className="sr-only">Masuk ke HOMEY</h1>
+          <h1 className="mb-6 font-heading text-[26px] font-medium leading-[1.2] tracking-[-0.01em] text-homey-cream">
+            Masuk ke HOMEY
+          </h1>
 
           <div className="mb-4">
             <Label
               htmlFor="login-nama-pengguna"
-              className="mb-1.5 text-[#EEF0E4]"
+              className="mb-1.5 text-homey-cream"
             >
               Nama pengguna
             </Label>
@@ -113,7 +101,7 @@ export function HalamanLogin() {
               aria-describedby={
                 errNamaPengguna ? "err-login-nama-pengguna" : undefined
               }
-              className={`rounded-[14px] border-2 border-homey-sage bg-homey-surface px-4 py-3 text-homey-dark ${
+              className={`h-12 rounded-[8px] border border-homey-sage bg-homey-surface px-4 text-homey-dark focus-visible:border-homey-cream focus-visible:outline-homey-sage ${
                 errNamaPengguna ? "border-[#f2a894]" : ""
               }`}
             />
@@ -121,15 +109,15 @@ export function HalamanLogin() {
               <p
                 id="err-login-nama-pengguna"
                 role="alert"
-                className="mt-1 text-[13px] text-[#f2a894]"
+                className="mt-1.5 text-[13px] text-[#f2a894]"
               >
                 {errNamaPengguna}
               </p>
             )}
           </div>
 
-          <div className="mb-4">
-            <Label htmlFor="login-kata-sandi" className="mb-1.5 text-[#EEF0E4]">
+          <div className="mb-6">
+            <Label htmlFor="login-kata-sandi" className="mb-1.5 text-homey-cream">
               Kata sandi
             </Label>
             <PasswordInput
@@ -151,7 +139,7 @@ export function HalamanLogin() {
               <p
                 id="err-login-kata-sandi"
                 role="alert"
-                className="mt-1 text-[13px] text-[#f2a894]"
+                className="mt-1.5 text-[13px] text-[#f2a894]"
               >
                 {errKataSandi}
               </p>
@@ -160,20 +148,21 @@ export function HalamanLogin() {
 
           <Button
             type="submit"
+            variant="loginPrimary"
             size="lg"
             disabled={sedangMemproses}
-            className="mt-2 w-full"
+            className="w-full"
           >
             {sedangMemproses ? "Memproses..." : "Masuk"}
           </Button>
 
-          <p className="mt-6 mb-1.5 text-center text-[13.5px] text-homey-sage">
+          <p className="mt-6 mb-2 text-center text-[13px] text-homey-soft-tint">
             Karyawan lupa kata sandi? Hubungi administrator
           </p>
 
           <Link
             to="/reset-password"
-            className="self-center border-b border-homey-sage pb-0.5 text-[14px] text-homey-cream transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage rounded-sm"
+            className="self-center border-b border-homey-sage pb-0.5 text-[14px] text-homey-cream transition-colors duration-150 hover:text-homey-soft-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage rounded-sm"
           >
             Reset kata sandi
           </Link>
