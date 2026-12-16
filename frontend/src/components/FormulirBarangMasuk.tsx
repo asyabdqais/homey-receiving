@@ -1,0 +1,594 @@
+import React, { useEffect, useRef, useState } from "react";
+import { DialogKamera } from "@/components/DialogKamera";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { apiClient, type BarangMasuk } from "@/services/ApiClient";
+
+const KATEGORI_BAKU = ["Belanjaan", "Paket"] as const;
+const SATUAN_BAKU = ["liter", "unit", "gram", "kilogram", "buah"] as const;
+const MAX_FOTO_BYTES = 2 * 1024 * 1024; // 2 MB
+
+export interface NilaiFormulirBarang {
+  tanggal_diterima: string;
+  nama_barang: string;
+  kategori: string;
+  kategori_lainnya: string;
+  jumlah: string;
+  satuan: string;
+  satuan_lainnya: string;
+  pemasok: string;
+  catatan: string;
+  fileFoto: File | null;
+}
+
+interface ErrorKolomBarang {
+  tanggal_diterima?: string;
+  nama_barang?: string;
+  kategori?: string;
+  jumlah?: string;
+  satuan?: string;
+  pemasok?: string;
+  foto?: string;
+}
+
+interface FormulirBarangMasukProps {
+  judul: string;
+  modeUbah?: boolean;
+  dataAwal?: BarangMasuk | null;
+  sedangMenyimpan: boolean;
+  errorServer?: string;
+  onSimpan: (formData: FormData) => Promise<void>;
+  onBatal: () => void;
+}
+
+export function FormulirBarangMasuk({
+  judul,
+  modeUbah = false,
+  dataAwal = null,
+  sedangMenyimpan,
+  errorServer,
+  onSimpan,
+  onBatal,
+}: FormulirBarangMasukProps) {
+  const isKategoriLainAwal =
+    !!dataAwal?.kategori &&
+    !KATEGORI_BAKU.includes(
+      dataAwal.kategori as (typeof KATEGORI_BAKU)[number]
+    );
+  const isSatuanLainAwal =
+    !!dataAwal?.satuan &&
+    !SATUAN_BAKU.includes(dataAwal.satuan as (typeof SATUAN_BAKU)[number]);
+
+  const [tanggalDiterima, setTanggalDiterima] = useState(
+    dataAwal?.tanggal_diterima?.slice(0, 10) || ""
+  );
+  const [namaBarang, setNamaBarang] = useState(dataAwal?.nama_barang || "");
+  const [kategori, setKategori] = useState(
+    dataAwal?.kategori
+      ? isKategoriLainAwal
+        ? "dan lainnya"
+        : dataAwal.kategori
+      : ""
+  );
+  const [kategoriLainnya, setKategoriLainnya] = useState(
+    isKategoriLainAwal ? dataAwal?.kategori || "" : ""
+  );
+  const [jumlah, setJumlah] = useState(
+    dataAwal?.jumlah !== undefined ? String(dataAwal.jumlah) : ""
+  );
+  const [satuan, setSatuan] = useState(
+    dataAwal?.satuan
+      ? isSatuanLainAwal
+        ? "dan lainnya"
+        : dataAwal.satuan
+      : ""
+  );
+  const [satuanLainnya, setSatuanLainnya] = useState(
+    isSatuanLainAwal ? dataAwal?.satuan || "" : ""
+  );
+  const [pemasok, setPemasok] = useState(dataAwal?.pemasok || "");
+  const [catatan, setCatatan] = useState(dataAwal?.catatan || "");
+  const [fileFoto, setFileFoto] = useState<File | null>(null);
+  const [pratinjauLokal, setPratinjauLokal] = useState<string>("");
+  const [gambarLamaGagal, setGambarLamaGagal] = useState(false);
+
+  const [errors, setErrors] = useState<ErrorKolomBarang>({});
+  const [dialogKameraTerbuka, setDialogKameraTerbuka] = useState(false);
+
+  const inputPilihFotoRef = useRef<HTMLInputElement | null>(null);
+  const inputKameraFallbackRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!fileFoto) {
+      setPratinjauLokal("");
+      return;
+    }
+    const objUrl = URL.createObjectURL(fileFoto);
+    setPratinjauLokal(objUrl);
+    return () => URL.revokeObjectURL(objUrl);
+  }, [fileFoto]);
+
+  const terapkanFileFoto = (file: File | undefined) => {
+    if (!file) return;
+    setFileFoto(file);
+    if (file.size > MAX_FOTO_BYTES) {
+      setErrors((prev) => ({
+        ...prev,
+        foto: "Ukuran foto melebihi batas 2 MB",
+      }));
+    } else if (!file.type.startsWith("image/")) {
+      setErrors((prev) => ({
+        ...prev,
+        foto: "Berkas foto barang harus berupa gambar",
+      }));
+    } else {
+      setErrors((prev) => ({ ...prev, foto: undefined }));
+    }
+  };
+
+  const validasiFormulir = (): boolean => {
+    const nextErr: ErrorKolomBarang = {};
+
+    if (!tanggalDiterima.trim()) {
+      nextErr.tanggal_diterima = "Tanggal diterima wajib diisi";
+    }
+    if (!namaBarang.trim()) {
+      nextErr.nama_barang = "Nama barang wajib diisi";
+    }
+
+    if (!kategori) {
+      nextErr.kategori = "Kolom wajib diisi";
+    } else if (kategori === "dan lainnya" && !kategoriLainnya.trim()) {
+      nextErr.kategori = "Jenis kategori wajib diisi";
+    }
+
+    const qRaw = jumlah.trim();
+    if (!qRaw) {
+      nextErr.jumlah = "Jumlah wajib diisi";
+    } else {
+      const qNum = Number(qRaw.replace(",", "."));
+      if (Number.isNaN(qNum)) {
+        nextErr.jumlah = "Jumlah harus berupa angka";
+      } else if (qNum <= 0) {
+        nextErr.jumlah = "Jumlah harus lebih dari 0";
+      } else if (!/^\d+$/.test(qRaw)) {
+        nextErr.jumlah = "Jumlah harus berupa bilangan bulat";
+      }
+    }
+
+    if (!satuan) {
+      nextErr.satuan = "Kolom wajib diisi";
+    } else if (satuan === "dan lainnya" && !satuanLainnya.trim()) {
+      nextErr.satuan = "Jenis satuan wajib diisi";
+    }
+
+    if (!pemasok.trim()) {
+      nextErr.pemasok = "Pemasok atau pengirim wajib diisi";
+    }
+
+    if (!fileFoto && !modeUbah) {
+      nextErr.foto = "Foto barang wajib dilampirkan";
+    } else if (fileFoto && fileFoto.size > MAX_FOTO_BYTES) {
+      nextErr.foto = "Ukuran foto melebihi batas 2 MB";
+    } else if (fileFoto && !fileFoto.type.startsWith("image/")) {
+      nextErr.foto = "Berkas foto barang harus berupa gambar";
+    }
+
+    setErrors(nextErr);
+    return Object.keys(nextErr).length === 0;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validasiFormulir()) return;
+
+    const fd = new FormData();
+    fd.append("tanggal_diterima", tanggalDiterima.trim());
+    fd.append("nama_barang", namaBarang.trim());
+    fd.append("kategori", kategori);
+    if (kategori === "dan lainnya") {
+      fd.append("kategori_lainnya", kategoriLainnya.trim());
+    }
+    fd.append("jumlah", jumlah.trim());
+    fd.append("satuan", satuan);
+    if (satuan === "dan lainnya") {
+      fd.append("satuan_lainnya", satuanLainnya.trim());
+    }
+    fd.append("pemasok", pemasok.trim());
+    fd.append("catatan", catatan.trim());
+    if (fileFoto) {
+      fd.append("foto", fileFoto);
+    }
+
+    await onSimpan(fd);
+  };
+
+  const urlFotoLama =
+    dataAwal?.foto && !gambarLamaGagal
+      ? apiClient.resolveFotoUrl(dataAwal.foto)
+      : "";
+  const urlPratinjau = pratinjauLokal || urlFotoLama;
+  const inisialPratinjau = (namaBarang || dataAwal?.nama_barang || "")
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+
+  return (
+    <>
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="mx-auto grid max-w-[780px] grid-cols-1 md:grid-cols-2 gap-x-6 rounded-[10px] border border-homey-soft-tint border-t-[6px] border-t-homey-sage bg-homey-surface p-5 md:p-7"
+      >
+        <h1 className="md:col-span-2 mb-4 text-[23px] font-semibold">
+          {judul}
+        </h1>
+
+        {errorServer && (
+          <div
+            role="alert"
+            className="md:col-span-2 mb-4 rounded-[6px] border border-homey-danger-border bg-[#f9ebe7] px-3.5 py-2.5 text-[14px] text-homey-danger"
+          >
+            {errorServer}
+          </div>
+        )}
+
+        {/* Tanggal diterima */}
+        <div className="mb-3.5">
+          <Label htmlFor="fm-tanggal" requiredMark className="mb-1">
+            Tanggal diterima
+          </Label>
+          <Input
+            id="fm-tanggal"
+            type="date"
+            value={tanggalDiterima}
+            onChange={(e) => {
+              setTanggalDiterima(e.target.value);
+              if (errors.tanggal_diterima) {
+                setErrors((p) => ({ ...p, tanggal_diterima: undefined }));
+              }
+            }}
+            hasError={!!errors.tanggal_diterima}
+            aria-describedby={
+              errors.tanggal_diterima ? "err-fm-tanggal" : undefined
+            }
+          />
+          {errors.tanggal_diterima && (
+            <p
+              id="err-fm-tanggal"
+              role="alert"
+              className="mt-1 text-[13px] text-homey-danger"
+            >
+              {errors.tanggal_diterima}
+            </p>
+          )}
+        </div>
+
+        {/* Nama barang */}
+        <div className="mb-3.5">
+          <Label htmlFor="fm-nama" requiredMark className="mb-1">
+            Nama barang
+          </Label>
+          <Input
+            id="fm-nama"
+            value={namaBarang}
+            onChange={(e) => {
+              setNamaBarang(e.target.value);
+              if (errors.nama_barang) {
+                setErrors((p) => ({ ...p, nama_barang: undefined }));
+              }
+            }}
+            hasError={!!errors.nama_barang}
+            aria-describedby={errors.nama_barang ? "err-fm-nama" : undefined}
+          />
+          {errors.nama_barang && (
+            <p
+              id="err-fm-nama"
+              role="alert"
+              className="mt-1 text-[13px] text-homey-danger"
+            >
+              {errors.nama_barang}
+            </p>
+          )}
+        </div>
+
+        {/* Kategori */}
+        <div className="mb-3.5">
+          <Label htmlFor="fm-kategori" requiredMark className="mb-1">
+            Kategori
+          </Label>
+          <select
+            id="fm-kategori"
+            value={kategori}
+            onChange={(e) => {
+              const v = e.target.value;
+              setKategori(v);
+              if (v !== "dan lainnya") setKategoriLainnya("");
+              if (errors.kategori) {
+                setErrors((p) => ({ ...p, kategori: undefined }));
+              }
+            }}
+            aria-invalid={errors.kategori ? true : undefined}
+            aria-describedby={errors.kategori ? "err-fm-kategori" : undefined}
+            className={`w-full rounded-[6px] border bg-homey-surface px-3 py-2.5 text-[15px] text-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage ${
+              errors.kategori
+                ? "border-homey-danger"
+                : "border-homey-soft-border"
+            }`}
+          >
+            <option value="" disabled hidden>
+              Pilih kategori
+            </option>
+            {KATEGORI_BAKU.map((kat) => (
+              <option key={kat} value={kat}>
+                {kat}
+              </option>
+            ))}
+            <option value="dan lainnya">dan lainnya</option>
+          </select>
+          {kategori === "dan lainnya" && (
+            <Input
+              id="fm-kategori-lainnya"
+              aria-label="Ketik kategori manual"
+              placeholder="Ketik kategori"
+              value={kategoriLainnya}
+              onChange={(e) => {
+                setKategoriLainnya(e.target.value);
+                if (errors.kategori) {
+                  setErrors((p) => ({ ...p, kategori: undefined }));
+                }
+              }}
+              hasError={!!errors.kategori}
+              className="mt-2"
+            />
+          )}
+          {errors.kategori && (
+            <p
+              id="err-fm-kategori"
+              role="alert"
+              className="mt-1 text-[13px] text-homey-danger"
+            >
+              {errors.kategori}
+            </p>
+          )}
+        </div>
+
+        {/* Jumlah */}
+        <div className="mb-3.5">
+          <Label htmlFor="fm-jumlah" requiredMark className="mb-1">
+            Jumlah
+          </Label>
+          <Input
+            id="fm-jumlah"
+            inputMode="numeric"
+            value={jumlah}
+            onChange={(e) => {
+              setJumlah(e.target.value);
+              if (errors.jumlah) {
+                setErrors((p) => ({ ...p, jumlah: undefined }));
+              }
+            }}
+            hasError={!!errors.jumlah}
+            aria-describedby={errors.jumlah ? "err-fm-jumlah" : undefined}
+          />
+          {errors.jumlah && (
+            <p
+              id="err-fm-jumlah"
+              role="alert"
+              className="mt-1 text-[13px] text-homey-danger"
+            >
+              {errors.jumlah}
+            </p>
+          )}
+        </div>
+
+        {/* Satuan */}
+        <div className="mb-3.5">
+          <Label htmlFor="fm-satuan" requiredMark className="mb-1">
+            Satuan
+          </Label>
+          <select
+            id="fm-satuan"
+            value={satuan}
+            onChange={(e) => {
+              const v = e.target.value;
+              setSatuan(v);
+              if (v !== "dan lainnya") setSatuanLainnya("");
+              if (errors.satuan) {
+                setErrors((p) => ({ ...p, satuan: undefined }));
+              }
+            }}
+            aria-invalid={errors.satuan ? true : undefined}
+            aria-describedby={errors.satuan ? "err-fm-satuan" : undefined}
+            className={`w-full rounded-[6px] border bg-homey-surface px-3 py-2.5 text-[15px] text-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage ${
+              errors.satuan ? "border-homey-danger" : "border-homey-soft-border"
+            }`}
+          >
+            <option value="" disabled hidden>
+              Pilih satuan
+            </option>
+            {SATUAN_BAKU.map((sat) => (
+              <option key={sat} value={sat}>
+                {sat}
+              </option>
+            ))}
+            <option value="dan lainnya">dan lainnya</option>
+          </select>
+          {satuan === "dan lainnya" && (
+            <Input
+              id="fm-satuan-lainnya"
+              aria-label="Ketik satuan manual"
+              placeholder="Ketik satuan"
+              value={satuanLainnya}
+              onChange={(e) => {
+                setSatuanLainnya(e.target.value);
+                if (errors.satuan) {
+                  setErrors((p) => ({ ...p, satuan: undefined }));
+                }
+              }}
+              hasError={!!errors.satuan}
+              className="mt-2"
+            />
+          )}
+          {errors.satuan && (
+            <p
+              id="err-fm-satuan"
+              role="alert"
+              className="mt-1 text-[13px] text-homey-danger"
+            >
+              {errors.satuan}
+            </p>
+          )}
+        </div>
+
+        {/* Pemasok atau pengirim */}
+        <div className="mb-3.5">
+          <Label htmlFor="fm-pemasok" requiredMark className="mb-1">
+            Pemasok atau pengirim
+          </Label>
+          <Input
+            id="fm-pemasok"
+            value={pemasok}
+            onChange={(e) => {
+              setPemasok(e.target.value);
+              if (errors.pemasok) {
+                setErrors((p) => ({ ...p, pemasok: undefined }));
+              }
+            }}
+            hasError={!!errors.pemasok}
+            aria-describedby={errors.pemasok ? "err-fm-pemasok" : undefined}
+          />
+          {errors.pemasok && (
+            <p
+              id="err-fm-pemasok"
+              role="alert"
+              className="mt-1 text-[13px] text-homey-danger"
+            >
+              {errors.pemasok}
+            </p>
+          )}
+        </div>
+
+        {/* Catatan (opsional) */}
+        <div className="md:col-span-2 mb-3.5">
+          <Label
+            htmlFor="fm-catatan"
+            optionalText="(opsional)"
+            className="mb-1"
+          >
+            Catatan
+          </Label>
+          <Input
+            id="fm-catatan"
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+          />
+        </div>
+
+        {/* Foto barang */}
+        <div className="md:col-span-2 mb-3">
+          <Label requiredMark className="mb-1">
+            Foto barang
+          </Label>
+          <div className="my-1.5 flex items-center gap-4">
+            <div className="grid h-[112px] w-[110px] shrink-0 place-items-center overflow-hidden rounded-[8px] bg-homey-soft-tint font-heading text-[40px] font-bold text-[#2D3E30]/50">
+              {urlPratinjau ? (
+                <img
+                  src={urlPratinjau}
+                  alt="Pratinjau foto barang"
+                  onError={() => {
+                    if (!pratinjauLokal) setGambarLamaGagal(true);
+                  }}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span aria-hidden="true">{inisialPratinjau}</span>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <input
+                ref={inputPilihFotoRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  terapkanFileFoto(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <input
+                ref={inputKameraFallbackRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={(e) => {
+                  terapkanFileFoto(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => inputPilihFotoRef.current?.click()}
+              >
+                Pilih foto
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogKameraTerbuka(true)}
+              >
+                Ambil foto
+              </Button>
+            </div>
+          </div>
+
+          {fileFoto && (
+            <small className="mb-1 block text-[12.5px] text-homey-dark">
+              Berkas dipilih: {fileFoto.name} (
+              {(fileFoto.size / (1024 * 1024)).toFixed(2)} MB)
+            </small>
+          )}
+          <small className="block text-[13px] text-homey-muted">
+            Hanya bisa mengunggah maksimal 1 foto dengan ukuran maksimal 2 MB.
+          </small>
+          {errors.foto && (
+            <p
+              id="err-fm-foto"
+              role="alert"
+              className="mt-1 text-[13px] text-homey-danger"
+            >
+              {errors.foto}
+            </p>
+          )}
+        </div>
+
+        {/* Tombol Batal & Simpan */}
+        <div className="md:col-span-2 mt-2 flex items-center justify-end gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={sedangMenyimpan}
+            onClick={onBatal}
+          >
+            Batal
+          </Button>
+          <Button type="submit" variant="default" disabled={sedangMenyimpan}>
+            {sedangMenyimpan ? "Menyimpan..." : "Simpan"}
+          </Button>
+        </div>
+      </form>
+
+      <DialogKamera
+        open={dialogKameraTerbuka}
+        onClose={() => setDialogKameraTerbuka(false)}
+        onCapture={(file) => terapkanFileFoto(file)}
+        onFallbackFilePicker={() => inputKameraFallbackRef.current?.click()}
+      />
+    </>
+  );
+}

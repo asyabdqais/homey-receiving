@@ -1,0 +1,59 @@
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface PaginationBarProps {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}
+
+export function PaginationBar({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: PaginationBarProps) {
+  if (totalPages < 2) return null;
+
+  const pages = Array.from({ length: totalPages }, (_, idx) => idx + 1);
+
+  return (
+    <nav
+      aria-label="Navigasi halaman"
+      className="mt-4 flex flex-wrap items-center justify-center gap-1.5"
+    >
+      <Button
+        type="button"
+        variant="outline"
+        disabled={currentPage <= 1}
+        onClick={() => onPageChange(currentPage - 1)}
+      >
+        Sebelumnya
+      </Button>
+
+      {pages.map((p) => {
+        const aktif = p === currentPage;
+        return (
+          <Button
+            key={p}
+            type="button"
+            variant={aktif ? "default" : "outline"}
+            aria-current={aktif ? "page" : undefined}
+            className={cn("min-w-[40px]", aktif && "font-semibold")}
+            onClick={() => onPageChange(p)}
+          >
+            {p}
+          </Button>
+        );
+      })}
+
+      <Button
+        type="button"
+        variant="outline"
+        disabled={currentPage >= totalPages}
+        onClick={() => onPageChange(currentPage + 1)}
+      >
+        Berikutnya
+      </Button>
+    </nav>
+  );
+}

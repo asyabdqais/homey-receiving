@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Palet Terkunci HOMEY (docs/HOMEY_revisi.html) */
+    --homey-dark: #2d3e30;
+    --homey-sage: #9fb291;
+    --homey-sage-hover: #8aa267;
+    --homey-soft-border: #cbd3bc;
+    --homey-soft-tint: #e3e8d3;
+    --homey-cream: #f7f4ec;
+    --homey-surface: #faf7ef;
+    --homey-muted: #66775f;
+    --homey-danger: #a3452f;
+    --homey-danger-hover: #8c3825;
+    --homey-danger-border: #dfb4a8;
+
+    /* Pemetaan variabel semantik shadcn/ui ke palet sage-cream HOMEY */
+    --background: 44 35% 95%;
+    --foreground: 131 16% 21%;
+    --card: 44 48% 96%;
+    --card-foreground: 131 16% 21%;
+    --primary: 95 19% 63%;
+    --primary-foreground: 131 16% 21%;
+    --secondary: 74 28% 87%;
+    --secondary-foreground: 131 16% 21%;
+    --muted: 74 28% 87%;
+    --muted-foreground: 103 11% 42%;
+    --accent: 74 28% 87%;
+    --accent-foreground: 131 16% 21%;
+    --destructive: 11 55% 41%;
+    --destructive-foreground: 44 48% 96%;
+    --border: 81 18% 78%;
+    --input: 81 18% 78%;
+    --ring: 95 19% 63%;
+    --radius: 0.625rem;
+    color-scheme: light;
+  }
+
+  * {
+    @apply border-homey-soft-border box-border;
+  }
+
+  body {
+    @apply bg-homey-cream text-homey-dark font-sans antialiased min-h-screen text-[15px] leading-relaxed;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading text-homey-dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
