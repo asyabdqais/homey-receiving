@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
+import {
+  SkeletonTabelAkun,
+  useDelayedLoading,
+} from "@/components/SkeletonHomey";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +36,7 @@ export function HalamanKelolaAkun() {
 
   const [daftarAkun, setDaftarAkun] = useState<Akun[]>([]);
   const [memuat, setMemuat] = useState(true);
+  const tampilkanSkeleton = useDelayedLoading(memuat, 150);
 
   const [modeDialog, setModeDialog] = useState<ModeDialogAkun>(null);
   const [akunDipilih, setAkunDipilih] = useState<Akun | null>(null);
@@ -306,7 +311,7 @@ export function HalamanKelolaAkun() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-homey-soft-border pb-4">
         <h1
           id="judul-kelola-akun"
-          className="font-heading text-[28px] md:text-[32px] font-medium leading-[1.15] tracking-[-0.015em] text-homey-dark"
+          className="font-sans text-[26px] md:text-[30px] font-bold leading-tight tracking-[-0.025em] text-homey-dark"
         >
           Kelola Akun
         </h1>
@@ -315,35 +320,49 @@ export function HalamanKelolaAkun() {
         </Button>
       </div>
 
-      {memuat ? (
-        <div className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
-          Memuat daftar akun...
-        </div>
+      {memuat && tampilkanSkeleton ? (
+        <SkeletonTabelAkun jumlahBaris={6} />
+      ) : memuat && daftarAkun.length === 0 ? (
+        <div className="min-h-[280px]" aria-busy="true" />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow className="border-t-0 hover:bg-homey-soft-tint">
-              <TableHead>Nama</TableHead>
-              <TableHead>Nama pengguna</TableHead>
-              <TableHead>Peran</TableHead>
-              <TableHead>Tanggal dibuat</TableHead>
-              <TableHead className="text-right">
-                <span className="sr-only">Aksi</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {daftarAkun.map((item) => {
-              const isBarisAdmin = item.peran === "administrator";
-              return (
-                <TableRow key={item.id_akun}>
-                  <TableCell className="font-medium">
-                    {item.nama_lengkap}
-                  </TableCell>
-                  <TableCell className="text-homey-muted">
-                    {item.nama_pengguna}
-                  </TableCell>
-                  <TableCell>{formatLabelPeran(item.peran)}</TableCell>
+        <div
+          aria-busy={memuat || undefined}
+          className={memuat ? "opacity-70 transition-opacity duration-150" : ""}
+        >
+          <Table>
+            <TableHeader>
+              <TableRow className="border-t-0 hover:bg-transparent">
+                <TableHead>Nama</TableHead>
+                <TableHead>Nama pengguna</TableHead>
+                <TableHead>Peran</TableHead>
+                <TableHead>Tanggal dibuat</TableHead>
+                <TableHead className="text-right">
+                  <span className="sr-only">Aksi</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {daftarAkun.map((item) => {
+                const isBarisAdmin = item.peran === "administrator";
+                return (
+                  <TableRow key={item.id_akun}>
+                    <TableCell className="font-semibold text-homey-dark">
+                      {item.nama_lengkap}
+                    </TableCell>
+                    <TableCell className="text-homey-muted">
+                      {item.nama_pengguna}
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        className={
+                          isBarisAdmin
+                            ? "inline-flex items-center rounded-full bg-homey-forest px-2.5 py-0.5 text-[12px] font-semibold text-white"
+                            : "inline-flex items-center rounded-full bg-homey-soft-tint px-2.5 py-0.5 text-[12px] font-semibold text-homey-forest"
+                        }
+                      >
+                        {formatLabelPeran(item.peran)}
+                      </span>
+                    </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums text-homey-muted">
                     {formatTanggalIndo(item.tanggal_dibuat)}
                   </TableCell>
@@ -383,6 +402,7 @@ export function HalamanKelolaAkun() {
             })}
           </TableBody>
         </Table>
+        </div>
       )}
 
       {/* Dialog 1: Tambah Akun Baru */}
@@ -523,8 +543,12 @@ export function HalamanKelolaAkun() {
               >
                 Batal
               </Button>
-              <Button type="submit" disabled={sedangMemproses}>
-                {sedangMemproses ? "Menyimpan..." : "Simpan Akun"}
+              <Button
+                type="submit"
+                isLoading={sedangMemproses}
+                loadingText="Menyimpan..."
+              >
+                Simpan Akun
               </Button>
             </DialogFooter>
           </form>
@@ -611,8 +635,12 @@ export function HalamanKelolaAkun() {
               >
                 Batal
               </Button>
-              <Button type="submit" disabled={sedangMemproses}>
-                {sedangMemproses ? "Menyimpan..." : "Simpan"}
+              <Button
+                type="submit"
+                isLoading={sedangMemproses}
+                loadingText="Menyimpan..."
+              >
+                Simpan
               </Button>
             </DialogFooter>
           </form>
@@ -694,8 +722,12 @@ export function HalamanKelolaAkun() {
               >
                 Batal
               </Button>
-              <Button type="submit" disabled={sedangMemproses}>
-                {sedangMemproses ? "Menyimpan..." : "Simpan"}
+              <Button
+                type="submit"
+                isLoading={sedangMemproses}
+                loadingText="Menyimpan..."
+              >
+                Simpan
               </Button>
             </DialogFooter>
           </form>
@@ -717,7 +749,7 @@ export function HalamanKelolaAkun() {
                     {akunDipilih.nama_lengkap}
                   </p>
                 )}
-                <p className="mt-3 rounded-[8px] border border-homey-soft-border bg-homey-soft-tint px-3.5 py-2.5 text-[14px] leading-relaxed text-homey-dark">
+                <p className="mt-3 rounded-xl border border-homey-danger-border bg-homey-danger-tint px-3.5 py-2.5 text-[13.5px] font-medium leading-relaxed text-homey-danger">
                   Akun tidak bisa login lagi, sedangkan data barang yang pernah
                   ditambahkan tetap tersimpan.
                 </p>
@@ -737,10 +769,11 @@ export function HalamanKelolaAkun() {
             <Button
               type="button"
               variant="destructive"
-              disabled={sedangMemproses}
+              isLoading={sedangMemproses}
+              loadingText="Menghapus..."
               onClick={handleKonfirmasiHapusAkun}
             >
-              {sedangMemproses ? "Menghapus..." : "Ya, hapus akun"}
+              Ya, hapus akun
             </Button>
           </DialogFooter>
         </DialogContent>

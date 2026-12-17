@@ -219,16 +219,16 @@ export function FormulirBarangMasuk({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="mx-auto grid max-w-[780px] grid-cols-1 md:grid-cols-2 gap-x-6 rounded-[12px] border border-homey-soft-border border-t-4 border-t-homey-sage bg-homey-surface p-6 md:p-8 shadow-[0_1px_2px_rgba(45,62,48,0.04)]"
+        className="mx-auto grid max-w-[780px] grid-cols-1 md:grid-cols-2 gap-x-6 rounded-2xl border border-homey-soft-border bg-white p-6 md:p-8 shadow-[0_1px_2px_rgba(24,36,29,0.04)]"
       >
-        <h1 className="md:col-span-2 mb-6 font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.01em] text-homey-dark">
+        <h1 className="md:col-span-2 mb-6 font-sans text-[22px] font-bold leading-tight tracking-[-0.02em] text-homey-dark">
           {judul}
         </h1>
 
         {errorServer && (
           <div
             role="alert"
-            className="md:col-span-2 mb-4 rounded-[8px] border border-homey-danger-border bg-[#f9ebe7] px-4 py-3 text-[14px] text-homey-danger"
+            className="md:col-span-2 mb-5 rounded-xl border border-homey-danger-border bg-homey-danger-tint px-4 py-3 text-[13.5px] font-medium text-homey-danger"
           >
             {errorServer}
           </div>
@@ -311,10 +311,10 @@ export function FormulirBarangMasuk({
             }}
             aria-invalid={errors.kategori ? true : undefined}
             aria-describedby={errors.kategori ? "err-fm-kategori" : undefined}
-            className={`h-10 w-full rounded-[8px] border bg-homey-surface px-3 text-[15px] text-homey-dark transition-colors duration-150 focus-visible:border-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-homey-sage ${
+            className={`h-10 w-full rounded-xl border bg-white px-3.5 text-[14.5px] text-homey-dark transition-[border-color,box-shadow] duration-150 focus-visible:border-homey-forest focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20 ${
               errors.kategori
-                ? "border-homey-danger"
-                : "border-homey-soft-border"
+                ? "border-homey-danger bg-homey-danger-tint/35 focus-visible:border-homey-danger focus-visible:ring-homey-danger/20"
+                : "border-homey-input-border"
             }`}
           >
             <option value="" disabled hidden>
@@ -401,8 +401,10 @@ export function FormulirBarangMasuk({
             }}
             aria-invalid={errors.satuan ? true : undefined}
             aria-describedby={errors.satuan ? "err-fm-satuan" : undefined}
-            className={`h-10 w-full rounded-[8px] border bg-homey-surface px-3 text-[15px] text-homey-dark transition-colors duration-150 focus-visible:border-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-homey-sage ${
-              errors.satuan ? "border-homey-danger" : "border-homey-soft-border"
+            className={`h-10 w-full rounded-xl border bg-white px-3.5 text-[14.5px] text-homey-dark transition-[border-color,box-shadow] duration-150 focus-visible:border-homey-forest focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20 ${
+              errors.satuan
+                ? "border-homey-danger bg-homey-danger-tint/35 focus-visible:border-homey-danger focus-visible:ring-homey-danger/20"
+                : "border-homey-input-border"
             }`}
           >
             <option value="" disabled hidden>
@@ -492,7 +494,7 @@ export function FormulirBarangMasuk({
             Foto barang
           </Label>
           <div className="my-2 flex items-center gap-4">
-            <div className="grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-[8px] border border-homey-soft-border bg-homey-soft-tint font-heading text-[36px] font-medium text-[#2D3E30]/45">
+            <div className="grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-homey-soft-border bg-homey-soft-tint/70 font-sans text-[34px] font-bold text-homey-forest/45">
               {urlPratinjau ? (
                 <img
                   src={urlPratinjau}
@@ -533,6 +535,7 @@ export function FormulirBarangMasuk({
               <Button
                 type="button"
                 variant="outline"
+                disabled={sedangMenyimpan}
                 onClick={() => inputPilihFotoRef.current?.click()}
               >
                 Pilih foto
@@ -540,6 +543,7 @@ export function FormulirBarangMasuk({
               <Button
                 type="button"
                 variant="outline"
+                disabled={sedangMenyimpan}
                 onClick={() => setDialogKameraTerbuka(true)}
               >
                 Ambil foto
@@ -568,7 +572,7 @@ export function FormulirBarangMasuk({
         </div>
 
         {/* Tombol Batal & Simpan */}
-        <div className="md:col-span-2 mt-2 flex items-center justify-end gap-3 border-t border-homey-soft-border/60 pt-5">
+        <div className="md:col-span-2 mt-2 flex items-center justify-end gap-3 border-t border-homey-soft-border pt-5">
           <Button
             type="button"
             variant="outline"
@@ -577,8 +581,13 @@ export function FormulirBarangMasuk({
           >
             Batal
           </Button>
-          <Button type="submit" variant="default" disabled={sedangMenyimpan}>
-            {sedangMenyimpan ? "Menyimpan..." : "Simpan"}
+          <Button
+            type="submit"
+            variant="default"
+            isLoading={sedangMenyimpan}
+            loadingText={fileFoto ? "Mengunggah foto..." : "Menyimpan..."}
+          >
+            Simpan
           </Button>
         </div>
       </form>

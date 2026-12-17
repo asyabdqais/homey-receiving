@@ -1,4 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
+import {
+  SkeletonTabelRiwayat,
+  useDelayedLoading,
+} from "@/components/SkeletonHomey";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +40,7 @@ export function HalamanRiwayat() {
   const [page, setPage] = useState(1);
   const [memuat, setMemuat] = useState(true);
   const [sedangEkspor, setSedangEkspor] = useState(false);
+  const tampilkanSkeleton = useDelayedLoading(memuat, 150);
 
   const muatRiwayat = useCallback(
     async (targetPage: number, tglAwal: string, tglAkhir: string) => {
@@ -126,7 +131,7 @@ export function HalamanRiwayat() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-homey-soft-border pb-4">
         <h1
           id="judul-riwayat"
-          className="font-heading text-[28px] md:text-[32px] font-medium leading-[1.15] tracking-[-0.015em] text-homey-dark"
+          className="font-sans text-[26px] md:text-[30px] font-bold leading-tight tracking-[-0.025em] text-homey-dark"
         >
           Riwayat Barang Masuk
         </h1>
@@ -134,10 +139,11 @@ export function HalamanRiwayat() {
         {isAdministrator && (
           <Button
             type="button"
-            disabled={sedangEkspor}
+            isLoading={sedangEkspor}
+            loadingText="Menyusun Excel..."
             onClick={handleEksporExcel}
           >
-            {sedangEkspor ? "Menyusun Excel..." : "Ekspor ke Excel (.xlsx)"}
+            Ekspor ke Excel (.xlsx)
           </Button>
         )}
       </div>
@@ -186,7 +192,7 @@ export function HalamanRiwayat() {
         </div>
 
         <div className="pt-6">
-          <Button type="button" onClick={handleTampilkan}>
+          <Button type="button" disabled={memuat} onClick={handleTampilkan}>
             Tampilkan
           </Button>
         </div>
@@ -198,19 +204,22 @@ export function HalamanRiwayat() {
         </p>
       )}
 
-      {memuat ? (
-        <div className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
-          Memuat riwayat aktivitas...
-        </div>
+      {memuat && tampilkanSkeleton ? (
+        <SkeletonTabelRiwayat jumlahBaris={7} />
+      ) : memuat && daftarRiwayat.length === 0 ? (
+        <div className="min-h-[320px]" aria-busy="true" />
       ) : daftarRiwayat.length === 0 ? (
-        <p className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
+        <p className="rounded-2xl border border-dashed border-homey-soft-border bg-white p-12 text-center text-[14px] text-homey-muted">
           Data tidak ditemukan
         </p>
       ) : (
-        <>
+        <div
+          aria-busy={memuat || undefined}
+          className={memuat ? "opacity-70 transition-opacity duration-150" : ""}
+        >
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-homey-soft-tint border-t-0">
+              <TableRow className="hover:bg-transparent border-t-0">
                 <TableHead>Tanggal</TableHead>
                 <TableHead>Nama barang</TableHead>
                 <TableHead>Kategori</TableHead>
@@ -238,7 +247,7 @@ export function HalamanRiwayat() {
                       <TableRow className="bg-homey-soft-tint/70 hover:bg-homey-soft-tint/70">
                         <TableCell
                           colSpan={6}
-                          className="border-l-4 border-l-homey-sage py-2.5 font-heading text-[16px] font-medium text-homey-dark"
+                          className="border-l-4 border-l-homey-forest py-2.5 font-sans text-[13px] font-semibold tabular-nums text-homey-forest"
                         >
                           {formatTanggalIndo(tglSaatIni)}
                         </TableCell>
@@ -274,7 +283,7 @@ export function HalamanRiwayat() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           />
-        </>
+        </div>
       )}
     </section>
   );

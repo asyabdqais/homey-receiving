@@ -37,8 +37,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           role={toast.tipe === "error" ? "alert" : "status"}
           aria-live={toast.tipe === "error" ? "assertive" : "polite"}
           className={cn(
-            "fixed left-1/2 top-16 lg:top-6 z-[60] max-w-[90vw] -translate-x-1/2 rounded-[8px] px-5 py-3 text-[14px] font-medium text-homey-surface shadow-[0_8px_24px_rgba(45,62,48,0.16)] transition-[opacity,transform] duration-200 ease-homey",
-            toast.tipe === "success" ? "bg-homey-dark" : "bg-homey-danger"
+            "fixed left-1/2 top-16 lg:top-6 z-[60] max-w-[90vw] -translate-x-1/2 rounded-full px-5 py-2.5 text-[14px] font-medium text-white shadow-[0_10px_28px_rgba(24,36,29,0.18)] transition-[opacity,transform] duration-200 ease-homey",
+            toast.tipe === "success" ? "bg-homey-forest" : "bg-homey-danger"
           )}
         >
           {toast.pesan}

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Calendar } from "lucide-react";
 import { KartuBarang } from "@/components/KartuBarang";
+import {
+  SkeletonGridBarang,
+  useDelayedLoading,
+} from "@/components/SkeletonHomey";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +21,7 @@ export function Beranda() {
   const [totalPages, setTotalPages] = useState(0);
   const [page, setPage] = useState(1);
   const [memuat, setMemuat] = useState(true);
+  const tampilkanSkeleton = useDelayedLoading(memuat, 150);
 
   const [bukaTelusuriTanggal, setBukaTelusuriTanggal] = useState(false);
   const [tanggalFilter, setTanggalFilter] = useState("");
@@ -75,15 +81,16 @@ export function Beranda() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-homey-soft-border pb-4">
         <h1
           id="judul-beranda"
-          className="font-heading text-[28px] md:text-[32px] font-medium leading-[1.15] tracking-[-0.015em] text-homey-dark"
+          className="font-sans text-[26px] md:text-[30px] font-bold leading-tight tracking-[-0.025em] text-homey-dark"
         >
           Beranda
         </h1>
         <button
           type="button"
           onClick={toggleTelusuriTanggal}
-          className="text-[14px] font-medium text-homey-dark underline underline-offset-4 cursor-pointer transition-colors duration-150 hover:text-homey-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage rounded-sm"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-semibold text-homey-forest transition-colors duration-150 hover:bg-homey-soft-tint/70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20"
         >
+          <Calendar className="h-4 w-4" strokeWidth={1.65} aria-hidden="true" />
           {bukaTelusuriTanggal
             ? "Tutup telusuri tanggal"
             : "Telusuri per tanggal"}
@@ -129,19 +136,22 @@ export function Beranda() {
         </p>
       )}
 
-      {memuat ? (
-        <div className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
-          Memuat data barang masuk...
-        </div>
+      {memuat && tampilkanSkeleton ? (
+        <SkeletonGridBarang tampilkanAksi={false} jumlahKartu={8} />
+      ) : memuat && daftarBarang.length === 0 ? (
+        <div className="min-h-[380px]" aria-busy="true" />
       ) : daftarBarang.length === 0 ? (
-        <p className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
+        <p className="rounded-2xl border border-dashed border-homey-soft-border bg-white p-12 text-center text-[14px] text-homey-muted">
           Data tidak ditemukan
         </p>
       ) : (
-        <>
+        <div
+          aria-busy={memuat || undefined}
+          className={memuat ? "opacity-70 transition-opacity duration-150" : ""}
+        >
           {grupPerTanggal.map((grup) => (
             <div key={grup.tanggal} className="mb-8">
-              <h2 className="mb-4 border-l-4 border-homey-sage pl-3 font-heading text-[18px] font-medium leading-snug text-homey-dark">
+              <h2 className="mb-4 inline-flex items-center rounded-full bg-homey-soft-tint px-3.5 py-1 font-sans text-[13px] font-semibold tabular-nums text-homey-forest">
                 {formatTanggalIndo(grup.tanggal)}
               </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-6">
@@ -161,7 +171,7 @@ export function Beranda() {
             totalPages={totalPages}
             onPageChange={handleGantiHalaman}
           />
-        </>
+        </div>
       )}
     </section>
   );

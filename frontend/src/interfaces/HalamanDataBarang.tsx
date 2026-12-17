@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Search } from "lucide-react";
 import { KartuBarang } from "@/components/KartuBarang";
+import {
+  SkeletonGridBarang,
+  useDelayedLoading,
+} from "@/components/SkeletonHomey";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,6 +36,7 @@ export function HalamanDataBarang() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [memuat, setMemuat] = useState(true);
+  const tampilkanSkeleton = useDelayedLoading(memuat, 150);
 
   const [targetHapus, setTargetHapus] = useState<BarangMasuk | null>(null);
   const [sedangMenghapus, setSedangMenghapus] = useState(false);
@@ -123,7 +129,7 @@ export function HalamanDataBarang() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-homey-soft-border pb-4">
         <h1
           id="judul-data-barang"
-          className="font-heading text-[28px] md:text-[32px] font-medium leading-[1.15] tracking-[-0.015em] text-homey-dark"
+          className="font-sans text-[26px] md:text-[30px] font-bold leading-tight tracking-[-0.025em] text-homey-dark"
         >
           Data Barang Masuk
         </h1>
@@ -146,6 +152,7 @@ export function HalamanDataBarang() {
           <Input
             id="filter-cari-barang"
             placeholder="Nama barang atau pemasok"
+            leftIcon={<Search className="h-4 w-4" strokeWidth={1.6} />}
             value={kataKunci}
             onChange={(e) => {
               setKataKunci(e.target.value);
@@ -165,7 +172,7 @@ export function HalamanDataBarang() {
               setKategori(e.target.value);
               setPage(1);
             }}
-            className="h-10 w-full rounded-[8px] border border-homey-soft-border bg-homey-surface px-3 text-[15px] text-homey-dark transition-colors duration-150 focus-visible:border-homey-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-homey-sage"
+            className="h-10 w-full rounded-xl border border-homey-input-border bg-white px-3.5 text-[14.5px] text-homey-dark transition-[border-color,box-shadow] duration-150 focus-visible:border-homey-forest focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20"
           >
             <option value="">Semua</option>
             <option value="Belanjaan">Belanjaan</option>
@@ -196,19 +203,22 @@ export function HalamanDataBarang() {
         </p>
       )}
 
-      {memuat ? (
-        <div className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
-          Memuat data barang masuk...
-        </div>
+      {memuat && tampilkanSkeleton ? (
+        <SkeletonGridBarang tampilkanAksi={true} jumlahKartu={8} />
+      ) : memuat && daftarBarang.length === 0 ? (
+        <div className="min-h-[380px]" aria-busy="true" />
       ) : daftarBarang.length === 0 ? (
-        <p className="rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
+        <p className="rounded-2xl border border-dashed border-homey-soft-border bg-white p-12 text-center text-[14px] text-homey-muted">
           Data tidak ditemukan
         </p>
       ) : (
-        <>
+        <div
+          aria-busy={memuat || undefined}
+          className={memuat ? "opacity-70 transition-opacity duration-150" : ""}
+        >
           {grupPerTanggal.map((grup) => (
             <div key={grup.tanggal} className="mb-8">
-              <h2 className="mb-4 border-l-4 border-homey-sage pl-3 font-heading text-[18px] font-medium leading-snug text-homey-dark">
+              <h2 className="mb-4 inline-flex items-center rounded-full bg-homey-soft-tint px-3.5 py-1 font-sans text-[13px] font-semibold tabular-nums text-homey-forest">
                 {formatTanggalIndo(grup.tanggal)}
               </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-6">
@@ -233,7 +243,7 @@ export function HalamanDataBarang() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           />
-        </>
+        </div>
       )}
 
       {/* Dialog Konfirmasi Hapus Barang (UC-07) */}
@@ -257,7 +267,7 @@ export function HalamanDataBarang() {
                     {targetHapus.jumlah} {targetHapus.satuan}
                   </p>
                 )}
-                <p className="mt-3 rounded-[8px] border border-homey-soft-border bg-homey-soft-tint px-3.5 py-2.5 text-[14px] font-medium text-homey-dark">
+                <p className="mt-3 rounded-xl border border-homey-danger-border bg-homey-danger-tint px-3.5 py-2.5 text-[13.5px] font-medium text-homey-danger">
                   Data tidak bisa dikembalikan.
                 </p>
               </div>
@@ -276,10 +286,11 @@ export function HalamanDataBarang() {
             <Button
               type="button"
               variant="destructive"
-              disabled={sedangMenghapus}
+              isLoading={sedangMenghapus}
+              loadingText="Menghapus..."
               onClick={handleKonfirmasiHapus}
             >
-              {sedangMenghapus ? "Menghapus..." : "Ya, hapus"}
+              Ya, hapus
             </Button>
           </DialogFooter>
         </DialogContent>

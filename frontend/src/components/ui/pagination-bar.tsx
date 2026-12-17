@@ -40,7 +40,7 @@ export function PaginationBar({
             variant={aktif ? "default" : "outline"}
             size="sm"
             aria-current={aktif ? "page" : undefined}
-            className={cn("min-w-[36px] tabular-nums", aktif && "font-semibold")}
+            className={cn("min-w-[34px] px-0 tabular-nums", aktif && "font-semibold")}
             onClick={() => onPageChange(p)}
           >
             {p}

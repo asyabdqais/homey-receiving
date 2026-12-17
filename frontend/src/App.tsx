@@ -1,4 +1,13 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { useEffect, useState } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { NavbarHomey } from "@/components/NavbarHomey";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
@@ -11,15 +20,39 @@ import { HalamanLogin } from "@/interfaces/HalamanLogin";
 import { HalamanResetPassword } from "@/interfaces/HalamanResetPassword";
 import { HalamanRiwayat } from "@/interfaces/HalamanRiwayat";
 
+/**
+ * Indikator progress tipis di bagian paling atas saat perpindahan rute.
+ * Menggunakan palet #DCE6D5 (track) dan #224E34 / #8BA682 (fill).
+ */
+function TopProgressBar() {
+  const location = useLocation();
+  const [aktif, setAktif] = useState(false);
+
+  useEffect(() => {
+    setAktif(true);
+    const timer = window.setTimeout(() => {
+      setAktif(false);
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname]);
+
+  if (!aktif) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[2.5px] overflow-hidden bg-homey-soft-tint"
+    >
+      <div className="homey-progress-bar h-full w-1/2 rounded-full bg-homey-forest" />
+    </div>
+  );
+}
+
 function RuteTerproteksi() {
   const { akun, memuatSesi } = useAuth();
 
   if (memuatSesi) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-homey-cream text-homey-muted">
-        Memeriksa sesi pengguna...
-      </div>
-    );
+    return <div className="min-h-screen bg-homey-cream" aria-hidden="true" />;
   }
 
   if (!akun) {
@@ -42,11 +75,7 @@ function RuteTamu() {
   const { akun, memuatSesi } = useAuth();
 
   if (memuatSesi) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-homey-cream text-homey-muted">
-        Memuat HOMEY...
-      </div>
-    );
+    return <div className="min-h-screen bg-homey-cream" aria-hidden="true" />;
   }
 
   if (akun) {
@@ -56,33 +85,45 @@ function RuteTamu() {
   return <Outlet />;
 }
 
+function KontenAplikasi() {
+  const { memuatSesi } = useAuth();
+
+  return (
+    <>
+      <TopProgressBar />
+      <LoadingScreen active={memuatSesi} />
+      <Routes>
+        {/* Rute publik / tanpa login (UC-01 & UC-04) */}
+        <Route element={<RuteTamu />}>
+          <Route path="/login" element={<HalamanLogin />} />
+        </Route>
+        <Route path="/reset-password" element={<HalamanResetPassword />} />
+
+        {/* Rute terproteksi sesi login */}
+        <Route element={<RuteTerproteksi />}>
+          <Route path="/" element={<Beranda />} />
+          <Route path="/data-barang" element={<HalamanDataBarang />} />
+          <Route path="/barang/tambah" element={<FormTambahBarang />} />
+          <Route
+            path="/barang/:idBarang/ubah"
+            element={<FormUbahBarang />}
+          />
+          <Route path="/riwayat" element={<HalamanRiwayat />} />
+          <Route path="/kelola-akun" element={<HalamanKelolaAkun />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <Routes>
-            {/* Rute publik / tanpa login (UC-01 & UC-04) */}
-            <Route element={<RuteTamu />}>
-              <Route path="/login" element={<HalamanLogin />} />
-            </Route>
-            <Route path="/reset-password" element={<HalamanResetPassword />} />
-
-            {/* Rute terproteksi sesi login */}
-            <Route element={<RuteTerproteksi />}>
-              <Route path="/" element={<Beranda />} />
-              <Route path="/data-barang" element={<HalamanDataBarang />} />
-              <Route path="/barang/tambah" element={<FormTambahBarang />} />
-              <Route
-                path="/barang/:idBarang/ubah"
-                element={<FormUbahBarang />}
-              />
-              <Route path="/riwayat" element={<HalamanRiwayat />} />
-              <Route path="/kelola-akun" element={<HalamanKelolaAkun />} />
-            </Route>
-
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <KontenAplikasi />
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>
