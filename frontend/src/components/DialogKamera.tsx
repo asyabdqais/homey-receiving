@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -111,7 +112,7 @@ export function DialogKamera({
         </DialogHeader>
 
         {pesanGagal ? (
-          <div className="rounded-[8px] bg-homey-soft-tint p-4 text-[14px] text-homey-dark">
+          <div className="rounded-xl border border-homey-soft-border bg-homey-cream p-4 text-[14px] text-homey-dark">
             <p className="mb-3">{pesanGagal}</p>
             <Button
               type="button"
@@ -125,13 +126,26 @@ export function DialogKamera({
             </Button>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-[8px] border border-homey-soft-border bg-homey-dark">
+          <div className="relative overflow-hidden rounded-xl border border-homey-soft-border bg-homey-dark">
             <video
               ref={videoRef}
               playsInline
               muted
               className="aspect-video w-full object-cover"
             />
+            {!siap && (
+              <div
+                role="status"
+                className="absolute inset-0 flex items-center justify-center gap-2 bg-homey-dark text-[13px] text-homey-soft-tint"
+              >
+                <Loader2
+                  className="h-4 w-4 animate-spin text-homey-sage"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>Menyiapkan kamera...</span>
+              </div>
+            )}
           </div>
         )}
 

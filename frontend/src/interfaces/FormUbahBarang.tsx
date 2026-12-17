@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { FormulirBarangMasuk } from "@/components/FormulirBarangMasuk";
+import {
+  SkeletonFormulirBarang,
+  useDelayedLoading,
+} from "@/components/SkeletonHomey";
 import { useToast } from "@/context/ToastContext";
 import { apiClient, ApiError, type BarangMasuk } from "@/services/ApiClient";
 
@@ -13,6 +17,7 @@ export function FormUbahBarang() {
   const [memuat, setMemuat] = useState(true);
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
   const [errorServer, setErrorServer] = useState("");
+  const tampilkanSkeleton = useDelayedLoading(memuat, 150);
 
   useEffect(() => {
     let aktif = true;
@@ -86,10 +91,10 @@ export function FormUbahBarang() {
   };
 
   if (memuat) {
-    return (
-      <div className="mx-auto max-w-[780px] rounded-[12px] border border-dashed border-homey-soft-border bg-homey-surface p-12 text-center text-[14px] text-homey-muted">
-        Memuat formulir ubah barang...
-      </div>
+    return tampilkanSkeleton ? (
+      <SkeletonFormulirBarang />
+    ) : (
+      <div className="mx-auto min-h-[460px] max-w-[780px]" aria-busy="true" />
     );
   }
 
