@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Lock, User } from "lucide-react";
+import { IlustrasiKafeHomey } from "@/components/IlustrasiKafeHomey";
 import { Button } from "@/components/ui/button";
 import { Input, PasswordInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +17,19 @@ export function HalamanLogin() {
   const [errNamaPengguna, setErrNamaPengguna] = useState("");
   const [errKataSandi, setErrKataSandi] = useState("");
   const [sedangMemproses, setSedangMemproses] = useState(false);
+  const [tampilCatatanColdStart, setTampilCatatanColdStart] = useState(false);
+  const [logoGagal, setLogoGagal] = useState(false);
+
+  useEffect(() => {
+    if (!sedangMemproses) {
+      setTampilCatatanColdStart(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setTampilCatatanColdStart(true);
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [sedangMemproses]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,120 +69,153 @@ export function HalamanLogin() {
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-homey-cream px-4 py-8">
-      <div className="grid w-full max-w-[960px] md:min-h-[560px] grid-cols-1 md:grid-cols-2 overflow-hidden rounded-[20px] border border-homey-soft-border bg-homey-surface shadow-[0_8px_24px_rgba(45,62,48,0.08)]">
-        {/* Panel Brand HOMEY */}
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 bg-homey-surface p-8 md:p-12 text-center">
-          <img
-            src="/logo-homey-dark.png"
-            alt="HOMEY"
-            className="block w-[min(220px,68%)] md:w-[min(320px,76%)] h-auto select-none"
-          />
-          <p className="max-w-[280px] text-[14px] leading-relaxed text-homey-muted">
-            Sistem pencatatan dan pemantauan penerimaan barang masuk
-          </p>
-        </div>
-
-        {/* Panel Form Login */}
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="flex flex-col justify-center bg-homey-dark px-6 py-10 md:px-12 md:py-12 text-homey-cream"
-        >
-          <h1 className="mb-6 font-heading text-[26px] font-medium leading-[1.2] tracking-[-0.01em] text-homey-cream">
-            Masuk ke HOMEY
-          </h1>
-
-          <div className="mb-4">
-            <Label
-              htmlFor="login-nama-pengguna"
-              className="mb-1.5 text-homey-cream"
-            >
-              Nama pengguna
-            </Label>
-            <Input
-              id="login-nama-pengguna"
-              name="nama_pengguna"
-              autoComplete="username"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              value={namaPengguna}
-              onChange={(e) => {
-                setNamaPengguna(e.target.value);
-                if (errNamaPengguna) setErrNamaPengguna("");
-              }}
-              hasError={!!errNamaPengguna}
-              aria-describedby={
-                errNamaPengguna ? "err-login-nama-pengguna" : undefined
-              }
-              className={`h-12 rounded-[8px] border border-homey-sage bg-homey-surface px-4 text-homey-dark focus-visible:border-homey-cream focus-visible:outline-homey-sage ${
-                errNamaPengguna ? "border-[#f2a894]" : ""
-              }`}
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2 bg-homey-cream">
+      {/* Panel Kiri: Form Login (#F2F3EB) */}
+      <section className="flex min-h-screen flex-col justify-between bg-homey-cream px-6 py-8 sm:px-10 lg:px-14 lg:py-10">
+        {/* Pojok Kiri Atas: Logo HOMEY + Wordmark */}
+        <header className="flex items-center gap-2.5">
+          {!logoGagal ? (
+            <img
+              src="/logo-homey-dark.png"
+              alt="HOMEY"
+              onError={() => setLogoGagal(true)}
+              className="block h-9 w-auto select-none"
             />
-            {errNamaPengguna && (
-              <p
-                id="err-login-nama-pengguna"
-                role="alert"
-                className="mt-1.5 text-[13px] text-[#f2a894]"
-              >
-                {errNamaPengguna}
-              </p>
-            )}
+          ) : (
+            <span className="text-[20px] font-bold tracking-[-0.03em] text-homey-forest">
+              HOMEY
+            </span>
+          )}
+        </header>
+
+        {/* Tengah Vertikal: Form Masuk (max-width 400px) */}
+        <main className="mx-auto my-auto w-full max-w-[400px] py-12">
+          <div className="mb-8">
+            <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-homey-dark">
+              Masuk
+            </h1>
+            <p className="mt-2 text-[15px] text-homey-muted">
+              Masukkan akun Anda untuk melanjutkan
+            </p>
           </div>
 
-          <div className="mb-6">
-            <Label htmlFor="login-kata-sandi" className="mb-1.5 text-homey-cream">
-              Kata sandi
-            </Label>
-            <PasswordInput
-              id="login-kata-sandi"
-              name="kata_sandi"
-              autoComplete="current-password"
-              variantStyle="login"
-              value={kataSandi}
-              onChange={(e) => {
-                setKataSandi(e.target.value);
-                if (errKataSandi) setErrKataSandi("");
-              }}
-              hasError={!!errKataSandi}
-              aria-describedby={
-                errKataSandi ? "err-login-kata-sandi" : undefined
-              }
-            />
-            {errKataSandi && (
-              <p
-                id="err-login-kata-sandi"
-                role="alert"
-                className="mt-1.5 text-[13px] text-[#f2a894]"
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <div>
+              <Label htmlFor="login-nama-pengguna" className="mb-2">
+                Nama pengguna
+              </Label>
+              <Input
+                id="login-nama-pengguna"
+                name="nama_pengguna"
+                pill
+                placeholder="Masukkan nama pengguna"
+                autoComplete="username"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                leftIcon={
+                  <User className="h-4 w-4" strokeWidth={1.6} />
+                }
+                value={namaPengguna}
+                onChange={(e) => {
+                  setNamaPengguna(e.target.value);
+                  if (errNamaPengguna) setErrNamaPengguna("");
+                }}
+                hasError={!!errNamaPengguna}
+                aria-describedby={
+                  errNamaPengguna ? "err-login-nama-pengguna" : undefined
+                }
+              />
+              {errNamaPengguna && (
+                <p
+                  id="err-login-nama-pengguna"
+                  role="alert"
+                  className="mt-1.5 pl-4 text-[13px] font-medium text-homey-danger"
+                >
+                  {errNamaPengguna}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <Label htmlFor="login-kata-sandi">Kata sandi</Label>
+                <Link
+                  to="/reset-password"
+                  className="text-[13.5px] font-medium text-homey-forest transition-colors duration-150 hover:text-homey-forest-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-homey-forest/30 rounded-sm"
+                >
+                  Reset kata sandi
+                </Link>
+              </div>
+              <PasswordInput
+                id="login-kata-sandi"
+                name="kata_sandi"
+                pill
+                placeholder="Masukkan kata sandi"
+                autoComplete="current-password"
+                leftIcon={
+                  <Lock className="h-4 w-4" strokeWidth={1.6} />
+                }
+                value={kataSandi}
+                onChange={(e) => {
+                  setKataSandi(e.target.value);
+                  if (errKataSandi) setErrKataSandi("");
+                }}
+                hasError={!!errKataSandi}
+                aria-describedby={
+                  errKataSandi ? "err-login-kata-sandi" : undefined
+                }
+              />
+              {errKataSandi && (
+                <p
+                  id="err-login-kata-sandi"
+                  role="alert"
+                  className="mt-1.5 pl-4 text-[13px] font-medium text-homey-danger"
+                >
+                  {errKataSandi}
+                </p>
+              )}
+            </div>
+
+            <div className="pt-1">
+              <Button
+                type="submit"
+                size="lg"
+                isLoading={sedangMemproses}
+                loadingText="Memproses..."
+                className="w-full"
               >
-                {errKataSandi}
+                Masuk
+              </Button>
+            </div>
+
+            {tampilCatatanColdStart && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-center text-[12.5px] leading-relaxed text-homey-muted"
+              >
+                Menghubungkan ke server, mohon tunggu sebentar...
               </p>
             )}
-          </div>
 
-          <Button
-            type="submit"
-            variant="loginPrimary"
-            size="lg"
-            disabled={sedangMemproses}
-            className="w-full"
-          >
-            {sedangMemproses ? "Memproses..." : "Masuk"}
-          </Button>
+            <p className="pt-2 text-center text-[13.5px] text-homey-muted">
+              Karyawan lupa kata sandi? Hubungi administrator
+            </p>
+          </form>
+        </main>
 
-          <p className="mt-6 mb-2 text-center text-[13px] text-homey-soft-tint">
-            Karyawan lupa kata sandi? Hubungi administrator
-          </p>
+        {/* Penyeimbang ruang bawah agar form tetap persis di tengah vertikal */}
+        <div className="h-9" aria-hidden="true" />
+      </section>
 
-          <Link
-            to="/reset-password"
-            className="self-center border-b border-homey-sage pb-0.5 text-[14px] text-homey-cream transition-colors duration-150 hover:text-homey-soft-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage rounded-sm"
-          >
-            Reset kata sandi
-          </Link>
-        </form>
-      </div>
+      {/* Panel Kanan: Visual Art ONLY (Tanpa Tulisan Apa Pun) */}
+      <aside
+        aria-hidden="true"
+        className="hidden lg:flex items-center justify-center border-l border-homey-soft-border bg-[#FCFDF9] p-12 xl:p-16"
+      >
+        <IlustrasiKafeHomey className="h-auto w-full max-w-[540px]" />
+      </aside>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,9 +50,9 @@ export function HalamanResetPassword() {
         variant="subtle"
         size="sm"
         onClick={() => navigate("/login")}
-        className="fixed left-4 top-4 md:left-8 md:top-6 z-10 h-9 px-3"
+        className="fixed left-4 top-4 md:left-8 md:top-6 z-10 h-9 px-4"
       >
-        <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
         Kembali ke halaman login
       </Button>
 
@@ -61,32 +61,38 @@ export function HalamanResetPassword() {
           type="button"
           onClick={() => navigate("/login")}
           aria-label="Kembali ke halaman login HOMEY"
-          className="mx-auto mb-6 block cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-homey-sage rounded-[6px]"
+          className="mx-auto mb-7 block cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20"
         >
           <img
             src="/logo-homey-dark.png"
             alt="HOMEY"
-            className="mx-auto block w-[220px] max-w-[70%] h-auto"
+            className="mx-auto block w-[196px] max-w-[65%] h-auto select-none"
           />
         </button>
 
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="rounded-[12px] border border-homey-soft-border border-t-4 border-t-homey-sage bg-homey-surface p-6 shadow-[0_1px_2px_rgba(45,62,48,0.04)]"
+          className="rounded-2xl border border-homey-soft-border bg-white p-6 md:p-8 shadow-[0_1px_3px_rgba(24,36,29,0.04)]"
         >
-          <h1 className="mb-4 font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.01em] text-homey-dark">
+          <h1 className="mb-1.5 font-sans text-[24px] font-bold leading-tight tracking-[-0.02em] text-homey-dark">
             Reset Kata Sandi
           </h1>
+          <p className="mb-6 text-[14px] text-homey-muted">
+            Masukkan email administrator yang terdaftar
+          </p>
 
-          <div className="mb-4">
-            <Label htmlFor="reset-email" className="mb-1.5">
+          <div className="mb-5">
+            <Label htmlFor="reset-email" className="mb-2">
               Email
             </Label>
             <Input
               id="reset-email"
               name="email"
               type="email"
+              pill
+              placeholder="nama@domain.com"
+              leftIcon={<Mail className="h-4 w-4" strokeWidth={1.6} />}
               autoComplete="email"
               autoCapitalize="off"
               autoCorrect="off"
@@ -103,7 +109,7 @@ export function HalamanResetPassword() {
               <p
                 id="err-reset-email"
                 role="alert"
-                className="mt-1.5 text-[13px] text-homey-danger"
+                className="mt-1.5 pl-4 text-[13px] font-medium text-homey-danger"
               >
                 {errEmail}
               </p>
@@ -113,7 +119,7 @@ export function HalamanResetPassword() {
           {pesanSukses && (
             <div
               role="status"
-              className="mb-4 rounded-[8px] border border-homey-soft-border bg-homey-soft-tint px-3.5 py-2.5 text-[14px] text-homey-dark"
+              className="mb-5 rounded-xl border border-homey-soft-border bg-homey-soft-tint/70 px-4 py-3 text-[13.5px] font-medium text-homey-forest"
             >
               {pesanSukses}
             </div>
@@ -121,10 +127,12 @@ export function HalamanResetPassword() {
 
           <Button
             type="submit"
-            disabled={sedangMengirim}
+            size="lg"
+            isLoading={sedangMengirim}
+            loadingText="Mengirim..."
             className="w-full"
           >
-            {sedangMengirim ? "Mengirim..." : "Kirim"}
+            Kirim
           </Button>
         </form>
       </div>
