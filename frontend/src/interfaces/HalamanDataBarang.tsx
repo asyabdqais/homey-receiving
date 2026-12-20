@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { KartuBarang } from "@/components/KartuBarang";
+import { FormTambahBarang } from "@/interfaces/FormTambahBarang";
 import {
   SkeletonGridBarang,
   useDelayedLoading,
@@ -24,6 +25,7 @@ import { apiClient, ApiError, type BarangMasuk } from "@/services/ApiClient";
 
 export function HalamanDataBarang() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { tampilkanToast } = useToast();
 
   const [kataKunci, setKataKunci] = useState("");
@@ -38,8 +40,17 @@ export function HalamanDataBarang() {
   const [memuat, setMemuat] = useState(true);
   const tampilkanSkeleton = useDelayedLoading(memuat, 150);
 
+  const [dialogTambahTerbuka, setDialogTambahTerbuka] = useState(false);
   const [targetHapus, setTargetHapus] = useState<BarangMasuk | null>(null);
   const [sedangMenghapus, setSedangMenghapus] = useState(false);
+
+  useEffect(() => {
+    const state = location.state as { bukaTambah?: boolean } | null;
+    if (state?.bukaTambah) {
+      setDialogTambahTerbuka(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -135,9 +146,7 @@ export function HalamanDataBarang() {
         </h1>
         <Button
           type="button"
-          onClick={() =>
-            navigate("/barang/tambah", { state: { from: "/data-barang" } })
-          }
+          onClick={() => setDialogTambahTerbuka(true)}
         >
           Tambah Barang Masuk
         </Button>
@@ -245,6 +254,12 @@ export function HalamanDataBarang() {
           />
         </div>
       )}
+
+      {/* Pop-up Card Formulir Tambah Barang Masuk (UC-03) */}
+      <FormTambahBarang
+        open={dialogTambahTerbuka}
+        onOpenChange={setDialogTambahTerbuka}
+      />
 
       {/* Dialog Konfirmasi Hapus Barang (UC-07) */}
       <Dialog

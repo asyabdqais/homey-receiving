@@ -35,6 +35,7 @@ interface ErrorKolomBarang {
 interface FormulirBarangMasukProps {
   judul: string;
   modeUbah?: boolean;
+  inModal?: boolean;
   dataAwal?: BarangMasuk | null;
   sedangMenyimpan: boolean;
   errorServer?: string;
@@ -45,6 +46,7 @@ interface FormulirBarangMasukProps {
 export function FormulirBarangMasuk({
   judul,
   modeUbah = false,
+  inModal = false,
   dataAwal = null,
   sedangMenyimpan,
   errorServer,
@@ -219,11 +221,17 @@ export function FormulirBarangMasuk({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="mx-auto grid max-w-[780px] grid-cols-1 md:grid-cols-2 gap-x-6 rounded-2xl border border-homey-soft-border bg-white p-6 md:p-8 shadow-[0_1px_2px_rgba(24,36,29,0.04)]"
+        className={
+          inModal
+            ? "grid grid-cols-1 md:grid-cols-2 gap-x-6"
+            : "mx-auto grid max-w-[780px] grid-cols-1 md:grid-cols-2 gap-x-6 rounded-2xl border border-homey-soft-border bg-white p-6 md:p-8 shadow-[0_1px_2px_rgba(24,36,29,0.04)]"
+        }
       >
-        <h1 className="md:col-span-2 mb-6 font-sans text-[22px] font-bold leading-tight tracking-[-0.02em] text-homey-dark">
-          {judul}
-        </h1>
+        {!inModal && (
+          <h1 className="md:col-span-2 mb-6 font-sans text-[22px] font-bold leading-tight tracking-[-0.02em] text-homey-dark">
+            {judul}
+          </h1>
+        )}
 
         {errorServer && (
           <div

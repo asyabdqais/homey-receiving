@@ -12,7 +12,6 @@ import { NavbarHomey } from "@/components/NavbarHomey";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { Beranda } from "@/interfaces/Beranda";
-import { FormTambahBarang } from "@/interfaces/FormTambahBarang";
 import { FormUbahBarang } from "@/interfaces/FormUbahBarang";
 import { HalamanDataBarang } from "@/interfaces/HalamanDataBarang";
 import { HalamanKelolaAkun } from "@/interfaces/HalamanKelolaAkun";
@@ -103,7 +102,16 @@ function KontenAplikasi() {
         <Route element={<RuteTerproteksi />}>
           <Route path="/" element={<Beranda />} />
           <Route path="/data-barang" element={<HalamanDataBarang />} />
-          <Route path="/barang/tambah" element={<FormTambahBarang />} />
+          <Route
+            path="/barang/tambah"
+            element={
+              <Navigate
+                to="/data-barang"
+                state={{ bukaTambah: true }}
+                replace
+              />
+            }
+          />
           <Route
             path="/barang/:idBarang/ubah"
             element={<FormUbahBarang />}

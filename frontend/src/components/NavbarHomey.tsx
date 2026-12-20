@@ -8,7 +8,6 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
-  PlusCircle,
   Users,
   X,
   type LucideIcon,
@@ -57,13 +56,6 @@ export function NavbarHomey() {
       Icon: Home,
     },
     {
-      key: "form",
-      label: "Tambah Barang Masuk",
-      path: "/barang/tambah",
-      aktif: location.pathname === "/barang/tambah",
-      Icon: PlusCircle,
-    },
-    {
       key: "data",
       label: "Data Barang Masuk",
       path: "/data-barang",
@@ -91,12 +83,6 @@ export function NavbarHomey() {
 
   const handleNavigasi = (targetPath: string) => {
     setDrawerTerbuka(false);
-    if (targetPath === "/barang/tambah") {
-      const asal =
-        location.pathname === "/barang/tambah" ? "/" : location.pathname;
-      navigate("/barang/tambah", { state: { from: asal } });
-      return;
-    }
     navigate(targetPath);
   };
 

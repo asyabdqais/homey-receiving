@@ -103,7 +103,10 @@ export function DialogKamera({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
+      <DialogContent
+        overlayClassName="z-[60]"
+        className="z-[60] w-[min(520px,calc(100vw-32px))]"
+      >
         <DialogHeader>
           <DialogTitle>Ambil Foto Barang</DialogTitle>
           <DialogDescription>
