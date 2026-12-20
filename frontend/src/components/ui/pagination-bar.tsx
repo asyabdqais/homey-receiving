@@ -5,12 +5,16 @@ interface PaginationBarProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }
 
 export function PaginationBar({
   currentPage,
   totalPages,
   onPageChange,
+  onPrevious,
+  onNext,
 }: PaginationBarProps) {
   if (totalPages < 2) return null;
 
@@ -26,7 +30,9 @@ export function PaginationBar({
         variant="outline"
         size="sm"
         disabled={currentPage <= 1}
-        onClick={() => onPageChange(currentPage - 1)}
+        onClick={() =>
+          onPrevious ? onPrevious() : onPageChange(currentPage - 1)
+        }
       >
         Sebelumnya
       </Button>
@@ -53,7 +59,7 @@ export function PaginationBar({
         variant="outline"
         size="sm"
         disabled={currentPage >= totalPages}
-        onClick={() => onPageChange(currentPage + 1)}
+        onClick={() => (onNext ? onNext() : onPageChange(currentPage + 1))}
       >
         Berikutnya
       </Button>

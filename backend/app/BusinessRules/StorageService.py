@@ -1,4 +1,4 @@
-"""Layanan penyimpanan foto barang dual-mode (local & Supabase Storage)."""
+"""Layanan penyimpanan foto barang dual-mode (local & Supabase Storage) pada paket BusinessRules."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import uuid
 from fastapi import UploadFile
 import httpx
 
-from app.business_rules.exceptions import GangguanSistemError, ValidasiError
+from app.BusinessRules.Exceptions import GangguanSistemError, ValidasiError
 from app.config import settings
 
 
@@ -45,35 +45,35 @@ class StorageService:
     }
 
     def __init__(self) -> None:
-        self._storage_mode: str = settings.storage_mode
-        self._upload_dir_name: str = settings.upload_dir_name
-        self._upload_dir_path: Path = settings.upload_dir_path
-        self._supabase_url: str = settings.supabase_url
-        self._supabase_service_key: str = settings.supabase_service_key
-        self._supabase_bucket: str = settings.supabase_bucket
+        self._storageMode: str = settings.storage_mode
+        self._uploadDirName: str = settings.upload_dir_name
+        self._uploadDirPath: Path = settings.upload_dir_path
+        self._supabaseUrl: str = settings.supabase_url
+        self._supabaseServiceKey: str = settings.supabase_service_key
+        self._supabaseBucket: str = settings.supabase_bucket
 
-        if self._storage_mode == "local":
-            self._upload_dir_path.mkdir(parents=True, exist_ok=True)
+        if self._storageMode == "local":
+            self._uploadDirPath.mkdir(parents=True, exist_ok=True)
 
     @property
-    def storage_mode(self) -> str:
-        return self._storage_mode
+    def storageMode(self) -> str:
+        return self._storageMode
 
-    def validasi_jumlah_berkas(
-        self, daftar_berkas: Optional[Sequence[Any]]
+    def validasiJumlahBerkas(
+        self, daftarBerkas: Optional[Sequence[Any]]
     ) -> None:
         """Pastikan maksimal hanya 1 foto yang dikirim pada satu permintaan."""
-        if not daftar_berkas:
+        if not daftarBerkas:
             return
-        berkas_valid = [
-            f for f in daftar_berkas if getattr(f, "filename", None)
+        berkasValid = [
+            f for f in daftarBerkas if getattr(f, "filename", None)
         ]
-        if len(berkas_valid) > 1:
+        if len(berkasValid) > 1:
             raise ValidasiError(
                 "Hanya bisa mengunggah maksimal 1 foto dengan ukuran maksimal 2 MB."
             )
 
-    def validasi_dan_baca_foto(
+    def validasiDanBacaFoto(
         self, berkas: Optional[UploadFile], wajib: bool = True
     ) -> Optional[tuple[bytes, str, str]]:
         """Validasi keberadaan, tipe gambar, dan batas ukuran <= 2 MB."""
@@ -82,22 +82,26 @@ class StorageService:
                 raise ValidasiError("Foto barang wajib dilampirkan")
             return None
 
-        nama_asli = berkas.filename.strip()
-        ext = Path(nama_asli).suffix.lower()
-        content_type = (berkas.content_type or "").strip().lower()
+        namaAsli = berkas.filename.strip()
+        ext = Path(namaAsli).suffix.lower()
+        contentType = (berkas.content_type or "").strip().lower()
 
-        is_mime_image = content_type.startswith("image/")
-        is_ext_image = ext in self.ALLOWED_EXTENSIONS
+        isMimeImage = contentType.startswith("image/")
+        isExtImage = ext in self.ALLOWED_EXTENSIONS
 
-        if not is_mime_image and not is_ext_image:
+        if not isMimeImage and not isExtImage:
             raise ValidasiError("Berkas foto barang harus berupa gambar")
-        if content_type and not is_mime_image and content_type != "application/octet-stream":
+        if (
+            contentType
+            and not isMimeImage
+            and contentType != "application/octet-stream"
+        ):
             raise ValidasiError("Berkas foto barang harus berupa gambar")
 
-        if not is_ext_image:
-            ext = self.MIME_TO_EXT.get(content_type, ".jpg")
-        if not is_mime_image:
-            content_type = (
+        if not isExtImage:
+            ext = self.MIME_TO_EXT.get(contentType, ".jpg")
+        if not isMimeImage:
+            contentType = (
                 "image/jpeg"
                 if ext in {".jpg", ".jpeg"}
                 else f"image/{ext.lstrip('.')}"
@@ -112,61 +116,61 @@ class StorageService:
         if len(data) > self.MAX_FILE_SIZE_BYTES:
             raise ValidasiError("Ukuran foto melebihi batas 2 MB")
 
-        return data, ext, content_type
+        return data, ext, contentType
 
-    def simpan_foto(self, berkas: UploadFile) -> str:
+    def simpanFoto(self, berkas: UploadFile) -> str:
         """Validasi lalu simpan foto sesuai `STORAGE_MODE` (`local` atau `supabase`)."""
-        hasil = self.validasi_dan_baca_foto(berkas, wajib=True)
+        hasil = self.validasiDanBacaFoto(berkas, wajib=True)
         if hasil is None:
             raise ValidasiError("Foto barang wajib dilampirkan")
 
-        content, ext, content_type = hasil
-        nama_unik = f"{uuid.uuid4().hex}{ext}"
+        content, ext, contentType = hasil
+        namaUnik = f"{uuid.uuid4().hex}{ext}"
 
-        mode = (self._storage_mode or "local").lower()
+        mode = (self._storageMode or "local").lower()
         if mode == "supabase":
-            return self._simpan_ke_supabase(nama_unik, content, content_type)
+            return self._simpanKeSupabase(namaUnik, content, contentType)
         if mode == "local":
-            return self._simpan_ke_lokal(nama_unik, content)
+            return self._simpanKeLokal(namaUnik, content)
         raise GangguanSistemError(
-            f"Konfigurasi STORAGE_MODE '{self._storage_mode}' tidak dikenali."
+            f"Konfigurasi STORAGE_MODE '{self._storageMode}' tidak dikenali."
         )
 
-    def _simpan_ke_lokal(self, nama_unik: str, content: bytes) -> str:
+    def _simpanKeLokal(self, namaUnik: str, content: bytes) -> str:
         """Simpan foto ke direktori lokal `uploads/` dan kembalikan path relatif."""
         try:
-            self._upload_dir_path.mkdir(parents=True, exist_ok=True)
-            tujuan = self._upload_dir_path / nama_unik
+            self._uploadDirPath.mkdir(parents=True, exist_ok=True)
+            tujuan = self._uploadDirPath / namaUnik
             tujuan.write_bytes(content)
-            return f"{self._upload_dir_name}/{nama_unik}"
+            return f"{self._uploadDirName}/{namaUnik}"
         except OSError as exc:
             raise GangguanSistemError(
                 f"Gagal menyimpan foto ke penyimpanan lokal: {exc}"
             ) from exc
 
-    def _simpan_ke_supabase(
-        self, nama_unik: str, content: bytes, content_type: str
+    def _simpanKeSupabase(
+        self, namaUnik: str, content: bytes, contentType: str
     ) -> str:
         """Unggah foto ke Supabase Storage via REST API httpx dan kembalikan public URL."""
-        if not self._supabase_url or not self._supabase_service_key:
+        if not self._supabaseUrl or not self._supabaseServiceKey:
             raise GangguanSistemError(
                 "Konfigurasi SUPABASE_URL atau SUPABASE_SERVICE_KEY belum diatur di .env."
             )
 
-        upload_url = (
-            f"{self._supabase_url}/storage/v1/object/"
-            f"{self._supabase_bucket}/{nama_unik}"
+        uploadUrl = (
+            f"{self._supabaseUrl}/storage/v1/object/"
+            f"{self._supabaseBucket}/{namaUnik}"
         )
         headers = {
-            "Authorization": f"Bearer {self._supabase_service_key}",
-            "apikey": self._supabase_service_key,
-            "Content-Type": content_type,
+            "Authorization": f"Bearer {self._supabaseServiceKey}",
+            "apikey": self._supabaseServiceKey,
+            "Content-Type": contentType,
             "x-upsert": "true",
         }
 
         try:
             with httpx.Client(timeout=25.0) as client:
-                resp = client.post(upload_url, content=content, headers=headers)
+                resp = client.post(uploadUrl, content=content, headers=headers)
         except httpx.HTTPError as exc:
             raise GangguanSistemError(
                 f"Gagal menghubungi layanan Supabase Storage: {exc}"
@@ -178,6 +182,6 @@ class StorageService:
             )
 
         return (
-            f"{self._supabase_url}/storage/v1/object/public/"
-            f"{self._supabase_bucket}/{nama_unik}"
+            f"{self._supabaseUrl}/storage/v1/object/public/"
+            f"{self._supabaseBucket}/{namaUnik}"
         )

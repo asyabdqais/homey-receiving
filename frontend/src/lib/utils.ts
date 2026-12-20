@@ -50,19 +50,19 @@ export function formatJamMenit(isoTimestamp: string | null | undefined): string 
 }
 
 /**
- * Kelompokkan daftar item berdasarkan `tanggal_diterima` sambil menjaga urutan aslinya.
+ * Kelompokkan daftar barang berdasarkan `tanggalDiterima` sambil menjaga urutan aslinya.
  */
-export function kelompokkanPerTanggal<T extends { tanggal_diterima: string }>(
-  items: T[]
-): Array<{ tanggal: string; items: T[] }> {
-  const grup: Array<{ tanggal: string; items: T[] }> = [];
-  for (const item of items) {
-    const tgl = (item.tanggal_diterima || "").slice(0, 10);
+export function kelompokkanPerTanggal<T extends { tanggalDiterima: string }>(
+  daftarBarang: T[]
+): Array<{ tanggal: string; daftarBarang: T[] }> {
+  const grup: Array<{ tanggal: string; daftarBarang: T[] }> = [];
+  for (const dataBarang of daftarBarang) {
+    const tgl = (dataBarang.tanggalDiterima || "").slice(0, 10);
     const terakhir = grup[grup.length - 1];
     if (!terakhir || terakhir.tanggal !== tgl) {
-      grup.push({ tanggal: tgl, items: [item] });
+      grup.push({ tanggal: tgl, daftarBarang: [dataBarang] });
     } else {
-      terakhir.items.push(item);
+      terakhir.daftarBarang.push(dataBarang);
     }
   }
   return grup;

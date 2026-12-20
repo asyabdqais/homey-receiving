@@ -11,14 +11,13 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { NavbarHomey } from "@/components/NavbarHomey";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
-import { Beranda } from "@/interfaces/Beranda";
-import { FormTambahBarang } from "@/interfaces/FormTambahBarang";
-import { FormUbahBarang } from "@/interfaces/FormUbahBarang";
-import { HalamanDataBarang } from "@/interfaces/HalamanDataBarang";
-import { HalamanKelolaAkun } from "@/interfaces/HalamanKelolaAkun";
-import { HalamanLogin } from "@/interfaces/HalamanLogin";
-import { HalamanResetPassword } from "@/interfaces/HalamanResetPassword";
-import { HalamanRiwayat } from "@/interfaces/HalamanRiwayat";
+import { Beranda } from "@/Interfaces/Beranda";
+import { FormUbahBarang } from "@/Interfaces/FormUbahBarang";
+import { HalamanDataBarang } from "@/Interfaces/HalamanDataBarang";
+import { HalamanKelolaAkun } from "@/Interfaces/HalamanKelolaAkun";
+import { HalamanLogin } from "@/Interfaces/HalamanLogin";
+import { HalamanResetPassword } from "@/Interfaces/HalamanResetPassword";
+import { HalamanRiwayat } from "@/Interfaces/HalamanRiwayat";
 
 /**
  * Indikator progress tipis di bagian paling atas saat perpindahan rute.
@@ -50,6 +49,25 @@ function TopProgressBar() {
 
 function RuteTerproteksi() {
   const { akun, memuatSesi } = useAuth();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (
+      location.pathname &&
+      location.pathname !== "/barang/tambah" &&
+      location.pathname !== "/login" &&
+      location.pathname !== "/reset-password"
+    ) {
+      try {
+        window.sessionStorage.setItem(
+          "homey_halaman_sebelumnya",
+          location.pathname
+        );
+      } catch {
+        // Abaikan bila sessionStorage dibatasi browser
+      }
+    }
+  }, [location.pathname]);
 
   if (memuatSesi) {
     return <div className="min-h-screen bg-homey-cream" aria-hidden="true" />;
@@ -103,7 +121,16 @@ function KontenAplikasi() {
         <Route element={<RuteTerproteksi />}>
           <Route path="/" element={<Beranda />} />
           <Route path="/data-barang" element={<HalamanDataBarang />} />
-          <Route path="/barang/tambah" element={<FormTambahBarang />} />
+          <Route
+            path="/barang/tambah"
+            element={
+              <Navigate
+                to="/data-barang"
+                state={{ bukaTambah: true }}
+                replace
+              />
+            }
+          />
           <Route
             path="/barang/:idBarang/ubah"
             element={<FormUbahBarang />}

@@ -1,63 +1,63 @@
 /**
  * Kelas ApiClient berbasis OOP (<<boundary>> helper) untuk komunikasi HTTP
- * dengan backend FastAPI HOMEY.
+ * dengan backend FastAPI HOMEY menggunakan penamaan method & kontrak JSON exact camelCase sesuai UML.
  */
 
 export type PeranPengguna = "administrator" | "karyawan";
 
 export interface Akun {
-  id_akun: string;
-  nama_lengkap: string;
-  nama_pengguna: string;
+  idAkun: string;
+  namaLengkap: string;
+  namaPengguna: string;
   email: string | null;
   peran: PeranPengguna;
-  is_active: boolean;
-  tanggal_dibuat: string | null;
+  isActive: boolean;
+  tanggalDibuat: string | null;
 }
 
 export interface LoginPayload {
-  nama_pengguna: string;
-  kata_sandi: string;
+  namaPengguna: string;
+  kataSandi: string;
 }
 
 export interface LoginResponse {
-  message: string;
-  access_token: string;
-  token_type: string;
+  pesan: string;
+  accessToken: string;
+  tokenType: string;
   akun: Akun;
 }
 
 export interface ResetPasswordResponse {
-  message: string;
+  pesan: string;
   email: string;
-  simulasi_tautan: string;
+  simulasiTautan: string;
 }
 
 export interface MessageResponse {
-  message: string;
+  pesan: string;
 }
 
 export interface TambahAkunPayload {
-  nama_lengkap: string;
-  nama_pengguna: string;
-  kata_sandi: string;
-  konfirmasi_kata_sandi: string;
+  namaLengkap: string;
+  namaPengguna: string;
+  kataSandi: string;
+  konfirmasiKataSandi: string;
 }
 
 export interface UbahAkunPayload {
-  nama_lengkap: string;
-  nama_pengguna: string;
+  namaLengkap: string;
+  namaPengguna: string;
 }
 
 export interface GantiKataSandiPayload {
-  kata_sandi: string;
-  konfirmasi_kata_sandi: string;
+  kataSandi: string;
+  konfirmasiKataSandi: string;
 }
 
 export interface BarangMasuk {
-  id_barang: string;
-  tanggal_diterima: string;
-  nama_barang: string;
+  idBarang: string;
+  tanggalDiterima: string;
+  namaBarang: string;
   kategori: string;
   jumlah: number;
   satuan: string;
@@ -65,56 +65,56 @@ export interface BarangMasuk {
   catatan: string | null;
   foto: string;
   penambah: string | null;
-  nama_penambah: string;
-  waktu_ditambahkan: string | null;
+  namaPenambah: string;
+  waktuDitambahkan: string | null;
   pengubah: string | null;
-  nama_pengubah: string | null;
-  waktu_diubah: string | null;
-  boleh_ubah: boolean;
-  boleh_hapus: boolean;
+  namaPengubah: string | null;
+  waktuDiubah: string | null;
+  bolehUbah: boolean;
+  bolehHapus: boolean;
 }
 
 export interface DaftarBarangResponse {
-  items: BarangMasuk[];
-  total: number;
-  page: number;
-  limit: number;
-  total_pages: number;
-  message: string;
+  daftarBarang: BarangMasuk[];
+  jumlahData: number;
+  nomorHalaman: number;
+  batasPerHalaman: number;
+  jumlahHalaman: number;
+  pesan: string;
 }
 
 export interface RiwayatBarangItem {
-  id_barang: string;
-  tanggal_diterima: string;
-  nama_barang: string;
+  idBarang: string;
+  tanggalDiterima: string;
+  namaBarang: string;
   kategori: string;
   jumlah: number;
   satuan: string;
-  jumlah_satuan: string;
+  jumlahSatuan: string;
   pemasok: string;
   catatan: string | null;
   foto: string;
-  nama_penambah: string;
-  waktu_ditambahkan: string | null;
-  nama_pengubah: string | null;
-  waktu_diubah: string | null;
+  namaPenambah: string;
+  waktuDitambahkan: string | null;
+  namaPengubah: string | null;
+  waktuDiubah: string | null;
 }
 
 export interface DaftarRiwayatResponse {
-  items: RiwayatBarangItem[];
-  total: number;
-  page: number;
-  limit: number;
-  total_pages: number;
-  message: string;
+  daftarRiwayat: RiwayatBarangItem[];
+  jumlahData: number;
+  nomorHalaman: number;
+  batasPerHalaman: number;
+  jumlahHalaman: number;
+  pesan: string;
 }
 
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code: string;
 
-  constructor(message: string, status: number, code = "API_ERROR") {
-    super(message);
+  constructor(pesan: string, status: number, code = "API_ERROR") {
+    super(pesan);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
@@ -194,8 +194,8 @@ export class ApiClient {
       if (typeof body === "object" && body !== null) {
         if (typeof body.detail === "string") {
           pesan = body.detail;
-        } else if (typeof body.message === "string") {
-          pesan = body.message;
+        } else if (typeof body.pesan === "string") {
+          pesan = body.pesan;
         } else if (Array.isArray(body.detail) && body.detail[0]?.msg) {
           pesan = String(body.detail[0].msg);
         }
@@ -260,20 +260,20 @@ export class ApiClient {
   }
 
   // ==================================================================
-  // Auth & Reset Password (UC-01 & UC-04)
+  // Auth & Reset Password (UC-01 & UC-04 — <<control>> Sistem)
   // ==================================================================
-  public async login(payload: LoginPayload): Promise<LoginResponse> {
-    const res = await this.requestJson<LoginResponse>("/api/auth/login", {
+  public async validasi(payload: LoginPayload): Promise<LoginResponse> {
+    const hasil = await this.requestJson<LoginResponse>("/api/Sistem/validasi", {
       method: "POST",
       body: JSON.stringify(payload),
     });
-    this.setToken(res.access_token);
-    return res;
+    this.setToken(hasil.accessToken);
+    return hasil;
   }
 
-  public async logout(): Promise<MessageResponse> {
+  public async keluar(): Promise<MessageResponse> {
     try {
-      return await this.requestJson<MessageResponse>("/api/auth/logout", {
+      return await this.requestJson<MessageResponse>("/api/Sistem/keluar", {
         method: "POST",
       });
     } finally {
@@ -281,59 +281,77 @@ export class ApiClient {
     }
   }
 
-  public async getMe(): Promise<Akun> {
-    return this.requestJson<Akun>("/api/auth/me", {
+  public async ambilProfilAktif(): Promise<Akun> {
+    return this.requestJson<Akun>("/api/Sistem/akunAktif", {
       method: "GET",
     });
   }
 
-  public async resetPassword(email: string): Promise<ResetPasswordResponse> {
-    return this.requestJson<ResetPasswordResponse>("/api/auth/reset-password", {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    });
+  public async kirimTautanReset(email: string): Promise<ResetPasswordResponse> {
+    return this.requestJson<ResetPasswordResponse>(
+      "/api/Sistem/kirimTautanReset",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      }
+    );
   }
 
   // ==================================================================
-  // Kelola Akun (UC-02 — Khusus Administrator)
+  // Kelola Akun (UC-02 — <<entity>> Akun, Khusus Administrator)
   // ==================================================================
   public async ambilDaftarAkun(): Promise<Akun[]> {
-    return this.requestJson<Akun[]>("/api/akun", { method: "GET" });
+    return this.requestJson<Akun[]>("/api/Akun", { method: "GET" });
   }
 
-  public async ambilDetailAkun(idAkun: string): Promise<Akun> {
+  public async ambilDataAkun(idAkun: string): Promise<Akun> {
     return this.requestJson<Akun>(
-      `/api/akun/${encodeURIComponent(idAkun)}`,
+      `/api/Akun/${encodeURIComponent(idAkun)}`,
       { method: "GET" }
     );
   }
 
-  public async tambahAkun(payload: TambahAkunPayload): Promise<Akun> {
-    return this.requestJson<Akun>("/api/akun", {
+  public async simpanAkunBaru(payload: TambahAkunPayload): Promise<Akun> {
+    return this.requestJson<Akun>("/api/Akun", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   }
 
-  public async ubahAkun(
+  public async simpanPerubahan(
     idAkun: string,
     payload: UbahAkunPayload
-  ): Promise<Akun> {
+  ): Promise<Akun>;
+  public async simpanPerubahan(
+    idBarang: string,
+    formData: FormData
+  ): Promise<BarangMasuk>;
+  public async simpanPerubahan(
+    idEntitas: string,
+    payloadOrFormData: UbahAkunPayload | FormData
+  ): Promise<Akun | BarangMasuk> {
+    if (payloadOrFormData instanceof FormData) {
+      return this.requestForm<BarangMasuk>(
+        `/api/BarangMasuk/${encodeURIComponent(idEntitas)}`,
+        "PUT",
+        payloadOrFormData
+      );
+    }
     return this.requestJson<Akun>(
-      `/api/akun/${encodeURIComponent(idAkun)}`,
+      `/api/Akun/${encodeURIComponent(idEntitas)}`,
       {
         method: "PUT",
-        body: JSON.stringify(payload),
+        body: JSON.stringify(payloadOrFormData),
       }
     );
   }
 
-  public async gantiKataSandiAkun(
+  public async simpanKataSandi(
     idAkun: string,
     payload: GantiKataSandiPayload
   ): Promise<MessageResponse> {
     return this.requestJson<MessageResponse>(
-      `/api/akun/${encodeURIComponent(idAkun)}/password`,
+      `/api/Akun/${encodeURIComponent(idAkun)}/kataSandi`,
       {
         method: "PUT",
         body: JSON.stringify(payload),
@@ -343,7 +361,7 @@ export class ApiClient {
 
   public async hapusAkun(idAkun: string): Promise<MessageResponse> {
     return this.requestJson<MessageResponse>(
-      `/api/akun/${encodeURIComponent(idAkun)}`,
+      `/api/Akun/${encodeURIComponent(idAkun)}`,
       { method: "DELETE" }
     );
   }
@@ -352,87 +370,119 @@ export class ApiClient {
   // Barang Masuk (UC-03, UC-05, UC-06, UC-07)
   // ==================================================================
   public async ambilDaftarBarang(params?: {
-    q?: string;
+    nomorHalaman?: number;
+    batasPerHalaman?: number;
+  }): Promise<DaftarBarangResponse> {
+    return this.cariBarang({
+      nomorHalaman: params?.nomorHalaman ?? 1,
+      batasPerHalaman: params?.batasPerHalaman ?? 20,
+    });
+  }
+
+  public async ambilRiwayatBarang(params?: {
+    nomorHalaman?: number;
+    batasPerHalaman?: number;
+  }): Promise<DaftarBarangResponse> {
+    return this.cariBarang({
+      sumber: "beranda",
+      nomorHalaman: params?.nomorHalaman ?? 1,
+      batasPerHalaman: params?.batasPerHalaman ?? 20,
+    });
+  }
+
+  public async cariBarang(params?: {
+    kataKunci?: string;
     kategori?: string;
     tanggal?: string;
-    page?: number;
-    limit?: number;
+    sumber?: "beranda" | "data";
+    nomorHalaman?: number;
+    batasPerHalaman?: number;
   }): Promise<DaftarBarangResponse> {
     const qs = new URLSearchParams();
-    if (params?.q && params.q.trim()) qs.set("q", params.q.trim());
+    if (params?.kataKunci && params.kataKunci.trim()) {
+      qs.set("kataKunci", params.kataKunci.trim());
+    }
     if (params?.kategori && params.kategori.trim()) {
       qs.set("kategori", params.kategori.trim());
     }
     if (params?.tanggal && params.tanggal.trim()) {
       qs.set("tanggal", params.tanggal.trim());
     }
-    qs.set("page", String(params?.page ?? 1));
-    qs.set("limit", String(params?.limit ?? 20));
+    if (params?.sumber) {
+      qs.set("sumber", params.sumber);
+    }
+    qs.set("nomorHalaman", String(params?.nomorHalaman ?? 1));
+    qs.set("batasPerHalaman", String(params?.batasPerHalaman ?? 20));
 
     return this.requestJson<DaftarBarangResponse>(
-      `/api/barang?${qs.toString()}`,
+      `/api/BarangMasuk?${qs.toString()}`,
       { method: "GET" }
     );
   }
 
-  public async ambilDetailBarang(idBarang: string): Promise<BarangMasuk> {
+  public async ambilDataBarang(idBarang: string): Promise<BarangMasuk> {
     return this.requestJson<BarangMasuk>(
-      `/api/barang/${encodeURIComponent(idBarang)}`,
+      `/api/BarangMasuk/${encodeURIComponent(idBarang)}`,
       { method: "GET" }
     );
   }
 
-  public async tambahBarang(formData: FormData): Promise<BarangMasuk> {
-    return this.requestForm<BarangMasuk>("/api/barang", "POST", formData);
+  public async simpanBarang(formData: FormData): Promise<BarangMasuk> {
+    return this.requestForm<BarangMasuk>("/api/BarangMasuk", "POST", formData);
   }
 
-  public async ubahBarang(
-    idBarang: string,
-    formData: FormData
-  ): Promise<BarangMasuk> {
-    return this.requestForm<BarangMasuk>(
-      `/api/barang/${encodeURIComponent(idBarang)}`,
-      "PUT",
-      formData
-    );
-  }
-
-  public async hapusBarang(idBarang: string): Promise<MessageResponse> {
+  public async hapusDataBarang(idBarang: string): Promise<MessageResponse> {
     return this.requestJson<MessageResponse>(
-      `/api/barang/${encodeURIComponent(idBarang)}`,
+      `/api/BarangMasuk/${encodeURIComponent(idBarang)}`,
       { method: "DELETE" }
     );
   }
 
   // ==================================================================
-  // Riwayat & Laporan Excel (UC-08 & UC-09)
+  // Riwayat & Laporan Excel (UC-08 & UC-09 — <<control>> Sistem)
   // ==================================================================
   public async ambilRiwayat(params?: {
-    tanggal_awal?: string;
-    tanggal_akhir?: string;
-    page?: number;
-    limit?: number;
+    semua?: boolean;
+    nomorHalaman?: number;
+    batasPerHalaman?: number;
+  }): Promise<DaftarRiwayatResponse> {
+    return this.cariRiwayat({
+      semua: params?.semua,
+      nomorHalaman: params?.nomorHalaman ?? 1,
+      batasPerHalaman: params?.batasPerHalaman ?? 20,
+    });
+  }
+
+  public async cariRiwayat(params?: {
+    tanggalAwal?: string;
+    tanggalAkhir?: string;
+    semua?: boolean;
+    nomorHalaman?: number;
+    batasPerHalaman?: number;
   }): Promise<DaftarRiwayatResponse> {
     const qs = new URLSearchParams();
-    if (params?.tanggal_awal && params.tanggal_awal.trim()) {
-      qs.set("tanggal_awal", params.tanggal_awal.trim());
+    if (params?.tanggalAwal && params.tanggalAwal.trim()) {
+      qs.set("tanggalAwal", params.tanggalAwal.trim());
     }
-    if (params?.tanggal_akhir && params.tanggal_akhir.trim()) {
-      qs.set("tanggal_akhir", params.tanggal_akhir.trim());
+    if (params?.tanggalAkhir && params.tanggalAkhir.trim()) {
+      qs.set("tanggalAkhir", params.tanggalAkhir.trim());
     }
-    qs.set("page", String(params?.page ?? 1));
-    qs.set("limit", String(params?.limit ?? 20));
+    if (params?.semua) {
+      qs.set("semua", "true");
+    }
+    qs.set("nomorHalaman", String(params?.nomorHalaman ?? 1));
+    qs.set("batasPerHalaman", String(params?.batasPerHalaman ?? 20));
 
     return this.requestJson<DaftarRiwayatResponse>(
-      `/api/riwayat?${qs.toString()}`,
+      `/api/Sistem/ambilRiwayat?${qs.toString()}`,
       { method: "GET" }
     );
   }
 
-  public async eksporLaporanExcel(): Promise<Blob> {
+  public async eksporLaporan(): Promise<Blob> {
     let response: Response;
     try {
-      response = await fetch(`${this.baseUrl}/api/laporan/excel`, {
+      response = await fetch(`${this.baseUrl}/api/Sistem/eksporLaporan`, {
         method: "GET",
         credentials: "include",
         headers: this.buildHeaders(false),
@@ -450,7 +500,9 @@ export class ApiClient {
       if (contentType.includes("application/json")) {
         const body = await response.json();
         throw new ApiError(
-          body.detail || body.message || "Terjadi kesalahan saat menyusun berkas",
+          body.detail ||
+            body.pesan ||
+            "Terjadi kesalahan saat menyusun berkas",
           response.status,
           body.code || "EXPORT_ERROR"
         );

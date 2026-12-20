@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import logoHomey from "@/assets/logo-homey.svg";
 import { cn } from "@/lib/utils";
 
 interface LoadingScreenProps {
@@ -46,7 +47,7 @@ export function LoadingScreen({ active }: LoadingScreenProps) {
       <div className="flex w-full max-w-[320px] flex-col items-center text-center">
         {!logoGagal ? (
           <img
-            src="/logo-homey-dark.png"
+            src={logoHomey}
             alt="HOMEY"
             onError={() => setLogoGagal(true)}
             className="mb-6 block h-auto w-[176px] select-none"

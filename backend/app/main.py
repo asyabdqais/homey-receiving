@@ -7,8 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.business_rules.exceptions import HomeyDomainError
-from app.business_rules.sistem import sistem_utama
+from app.BusinessRules.Exceptions import HomeyDomainError
+from app.BusinessRules.Sistem import sistemUtama
 from app.config import settings
 from app.routers import (
     akun_router,
@@ -22,7 +22,7 @@ app = FastAPI(
     title="HOMEY — Sistem Penerimaan Barang Masuk API",
     description=(
         "Backend FastAPI dengan arsitektur OOP BCE (Artifacts, BusinessRules, Routers) "
-        "dan raw SQL PostgreSQL (SQLAlchemy text() + psycopg)."
+        "dan raw SQL PostgreSQL (SQLAlchemy + psycopg)."
     ),
     version="2.1.0",
 )
@@ -46,7 +46,7 @@ app.mount(
 
 
 @app.exception_handler(HomeyDomainError)
-async def homey_domain_exception_handler(
+async def homeyDomainExceptionHandler(
     _request: Request, exc: HomeyDomainError
 ) -> JSONResponse:
     """Petakan exception domain dari objek `Sistem` ke respons JSON HTTP standar."""
@@ -54,7 +54,7 @@ async def homey_domain_exception_handler(
         status_code=exc.status_code,
         content={
             "detail": exc.message,
-            "message": exc.message,
+            "pesan": exc.message,
             "code": exc.code,
         },
     )
@@ -79,6 +79,6 @@ def root() -> dict[str, str]:
 
 
 @app.get("/api/health", tags=["Health"])
-def health_check() -> dict[str, object]:
+def cekKesehatan() -> dict[str, object]:
     """Endpoint pemeriksaan koneksi aktif ke database PostgreSQL."""
-    return sistem_utama.cek_kesehatan()
+    return sistemUtama._cekKesehatan()

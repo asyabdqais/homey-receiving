@@ -6,9 +6,9 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, status
 
-from app.artifacts.akun import Akun
-from app.business_rules.sistem import Sistem
-from app.dependencies import dapatkan_akun_aktif, dapatkan_sistem
+from app.Artifacts.Akun import Akun
+from app.BusinessRules.Sistem import Sistem
+from app.dependencies import dapatkanAkunAktif, dapatkanSistem
 from app.schemas import (
     AkunResponse,
     GantiKataSandiRequest,
@@ -17,81 +17,82 @@ from app.schemas import (
     UbahAkunRequest,
 )
 
-router = APIRouter(prefix="/api/akun", tags=["Akun"])
+router = APIRouter(prefix="/api/Akun", tags=["Akun"])
 
 
 @router.get("", response_model=list[AkunResponse])
-def daftar_akun(
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+def ambilDaftarAkun(
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> list[dict[str, Any]]:
     """UC-02: Ambil daftar seluruh akun aktif (khusus administrator)."""
-    return sistem.ambil_daftar_akun(akun_aktif)
+    return sistem.ambilDaftarAkun(akunAktif)
 
 
-@router.get("/{id_akun}", response_model=AkunResponse)
-def detail_akun(
-    id_akun: str,
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+@router.get("/{idAkun}", response_model=AkunResponse)
+def ambilDataAkun(
+    idAkun: str,
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
     """UC-02: Ambil detail 1 akun aktif untuk pra-isi dialog Ubah Akun."""
-    return sistem.ambil_data_akun(akun_aktif, id_akun)
+    return sistem.ambilDataAkun(idAkun, pemohon=akunAktif)
 
 
 @router.post("", response_model=AkunResponse, status_code=status.HTTP_201_CREATED)
-def tambah_akun(
+def simpanAkunBaru(
     payload: TambahAkunRequest,
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
     """UC-02: Tambah akun baru berperan `karyawan` (khusus administrator)."""
-    return sistem.tambah_akun(
-        pemohon=akun_aktif,
-        nama_lengkap=payload.nama_lengkap,
-        nama_pengguna=payload.nama_pengguna,
-        kata_sandi=payload.kata_sandi,
-        konfirmasi_kata_sandi=payload.konfirmasi_kata_sandi,
+    return sistem._simpanAkunBaru(
+        namaLengkap=payload.namaLengkap,
+        namaPengguna=payload.namaPengguna,
+        kataSandi=payload.kataSandi,
+        konfirmasiKataSandi=payload.konfirmasiKataSandi,
+        peran="karyawan",
+        pemohon=akunAktif,
     )
 
 
-@router.put("/{id_akun}", response_model=AkunResponse)
-def ubah_akun(
-    id_akun: str,
+@router.put("/{idAkun}", response_model=AkunResponse)
+def simpanPerubahan(
+    idAkun: str,
     payload: UbahAkunRequest,
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
     """UC-02: Ubah nama lengkap & nama pengguna akun karyawan."""
-    return sistem.ubah_akun(
-        pemohon=akun_aktif,
-        id_akun=id_akun,
-        nama_lengkap=payload.nama_lengkap,
-        nama_pengguna=payload.nama_pengguna,
+    return sistem._simpanPerubahanAkun(
+        idAkun=idAkun,
+        namaLengkap=payload.namaLengkap,
+        namaPengguna=payload.namaPengguna,
+        pemohon=akunAktif,
     )
 
 
-@router.put("/{id_akun}/password", response_model=MessageResponse)
-def ganti_kata_sandi_akun(
-    id_akun: str,
+@router.put("/{idAkun}/kataSandi", response_model=MessageResponse)
+def simpanKataSandi(
+    idAkun: str,
     payload: GantiKataSandiRequest,
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, str]:
     """UC-02: Ganti kata sandi akun karyawan oleh administrator."""
-    return sistem.ganti_kata_sandi(
-        pemohon=akun_aktif,
-        id_akun=id_akun,
-        kata_sandi=payload.ambil_kata_sandi(),
-        konfirmasi_kata_sandi=payload.konfirmasi_kata_sandi,
+    return sistem._simpanKataSandi(
+        idAkun=idAkun,
+        kataSandi=payload.kataSandi,
+        konfirmasiKataSandi=payload.konfirmasiKataSandi,
+        pemohon=akunAktif,
     )
 
 
-@router.delete("/{id_akun}", response_model=MessageResponse)
-def hapus_akun(
-    id_akun: str,
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+@router.delete("/{idAkun}", response_model=MessageResponse)
+def hapusAkun(
+    idAkun: str,
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, str]:
     """UC-02: Soft delete akun karyawan (is_active = FALSE); tolak administrator."""
-    return sistem.hapus_akun(pemohon=akun_aktif, id_akun=id_akun)
+    return sistem.hapusAkun(idAkun=idAkun, pemohon=akunAktif)

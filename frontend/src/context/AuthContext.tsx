@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     try {
-      const profil = await apiClient.getMe();
+      const profil = await apiClient.ambilProfilAktif();
       setAkun(profil);
     } catch {
       apiClient.setToken(null);
@@ -49,13 +49,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [muatUlangProfil]);
 
   const masuk = useCallback(async (payload: LoginPayload): Promise<Akun> => {
-    const hasil = await apiClient.login(payload);
+    const hasil = await apiClient.validasi(payload);
     setAkun(hasil.akun);
     return hasil.akun;
   }, []);
 
   const keluar = useCallback(async () => {
-    await apiClient.logout();
+    await apiClient.keluar();
     setAkun(null);
   }, []);
 

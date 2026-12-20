@@ -1,4 +1,4 @@
-"""Abstract Base Class BaseEntity (<<entity>>) untuk akses raw SQL PostgreSQL."""
+"""Abstract Base Class BaseEntity (<<entity>>) untuk akses raw SQL PostgreSQL pada paket Artifacts."""
 
 from __future__ import annotations
 
@@ -12,16 +12,18 @@ from app.config import settings
 
 
 class BaseEntity(ABC):
-    """Kontrak dasar abstraksi seluruh entitas database di paket Artifacts.
+    """Kontrak dasar abstraksi seluruh entitas database di paket `Artifacts`.
 
-    Hanya kelas turunan BaseEntity di dalam paket `artifacts` yang diizinkan
+    Hanya kelas turunan BaseEntity di dalam paket `Artifacts` yang diizinkan
     mengeksekusi query raw SQL (`sqlalchemy.text`) ke PostgreSQL.
+    Seluruh helper teknis bersifat protected (`_`) agar permukaan publik entitas
+    tetap bersih sesuai Class Diagram.
     """
 
     _engine: Optional[Engine] = None
 
     @classmethod
-    def _get_engine(cls) -> Engine:
+    def _getEngine(cls) -> Engine:
         """Inisialisasi lazy SQLAlchemy Engine menggunakan driver psycopg v3."""
         if BaseEntity._engine is None:
             BaseEntity._engine = create_engine(
@@ -34,22 +36,22 @@ class BaseEntity(ABC):
         return BaseEntity._engine
 
     @classmethod
-    def _fetch_one(
+    def _fetchOne(
         cls, sql: str, params: Optional[dict[str, Any]] = None
     ) -> Optional[dict[str, Any]]:
         """Eksekusi SELECT raw SQL dan kembalikan satu baris sebagai dictionary."""
-        engine = cls._get_engine()
+        engine = cls._getEngine()
         with engine.connect() as conn:
             result = conn.execute(text(sql), params or {})
             row = result.mappings().first()
             return dict(row) if row is not None else None
 
     @classmethod
-    def _fetch_all(
+    def _fetchAll(
         cls, sql: str, params: Optional[dict[str, Any]] = None
     ) -> list[dict[str, Any]]:
         """Eksekusi SELECT raw SQL dan kembalikan seluruh baris sebagai list[dict]."""
-        engine = cls._get_engine()
+        engine = cls._getEngine()
         with engine.connect() as conn:
             result = conn.execute(text(sql), params or {})
             return [dict(row) for row in result.mappings().all()]
@@ -57,26 +59,26 @@ class BaseEntity(ABC):
     @classmethod
     def _execute(cls, sql: str, params: Optional[dict[str, Any]] = None) -> int:
         """Eksekusi DML raw SQL (INSERT/UPDATE/DELETE) di dalam transaksi."""
-        engine = cls._get_engine()
+        engine = cls._getEngine()
         with engine.begin() as conn:
             result = conn.execute(text(sql), params or {})
             return int(result.rowcount or 0)
 
     @classmethod
-    def _execute_returning(
+    def _executeReturning(
         cls, sql: str, params: Optional[dict[str, Any]] = None
     ) -> Optional[dict[str, Any]]:
         """Eksekusi DML raw SQL dengan klausa RETURNING di dalam transaksi."""
-        engine = cls._get_engine()
+        engine = cls._getEngine()
         with engine.begin() as conn:
             result = conn.execute(text(sql), params or {})
             row = result.mappings().first()
             return dict(row) if row is not None else None
 
     @classmethod
-    def cek_koneksi(cls) -> dict[str, Any]:
+    def _cekKoneksi(cls) -> dict[str, Any]:
         """Uji koneksi aktif ke database PostgreSQL."""
-        row = cls._fetch_one(
+        row = cls._fetchOne(
             """
             SELECT
                 current_database() AS database,
@@ -88,14 +90,14 @@ class BaseEntity(ABC):
 
     @classmethod
     @abstractmethod
-    def nama_tabel(cls) -> str:
+    def _namaTabel(cls) -> str:
         """Nama tabel utama di PostgreSQL yang direpresentasikan oleh entitas."""
 
     @property
     @abstractmethod
-    def id_entitas(self) -> Optional[str]:
+    def _idEntitas(self) -> Optional[str]:
         """Primary key milik instance entitas."""
 
     @abstractmethod
-    def to_dict(self) -> dict[str, Any]:
+    def _toDict(self) -> dict[str, Any]:
         """Serialisasi aman objek entitas ke dictionary Python."""

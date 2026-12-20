@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, type NavigateFunction } from "react-router-dom";
 import { Calendar } from "lucide-react";
 import { KartuBarang } from "@/components/KartuBarang";
 import {
@@ -6,62 +7,133 @@ import {
   useDelayedLoading,
 } from "@/components/SkeletonHomey";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import { PaginationBar } from "@/components/ui/pagination-bar";
+import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { formatTanggalIndo, kelompokkanPerTanggal } from "@/lib/utils";
 import { apiClient, ApiError, type BarangMasuk } from "@/services/ApiClient";
 
+interface BerandaLocationState {
+  dataBaru?: BarangMasuk;
+}
+
+/**
+ * UC-05 A1: Aksi navigasi menu Beranda (dipanggil oleh sidebar/navbar).
+ */
+export function klikMenuBeranda(navigate: NavigateFunction): void {
+  navigate("/");
+}
+
+/**
+ * UC-01 A3: Aksi keluar dari sesi aktif menuju HalamanLogin (dipanggil oleh sidebar/navbar).
+ */
+export async function klikKeluar(
+  prosesKeluar: () => Promise<void>,
+  navigate: NavigateFunction
+): Promise<void> {
+  await prosesKeluar();
+  navigate("/login", { replace: true });
+}
+
+/**
+ * <<boundary>> Beranda (paket Interfaces — UC-01, UC-03, UC-05 A1).
+ */
 export function Beranda() {
+  const { akun } = useAuth();
+  const location = useLocation();
   const { tampilkanToast } = useToast();
 
   const [daftarBarang, setDaftarBarang] = useState<BarangMasuk[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [page, setPage] = useState(1);
+  const [jumlahData, setJumlahData] = useState(0);
+  const [jumlahHalaman, setJumlahHalaman] = useState(0);
+  const [nomorHalaman, setNomorHalaman] = useState(1);
   const [memuat, setMemuat] = useState(true);
   const tampilkanSkeleton = useDelayedLoading(memuat, 150);
 
   const [bukaTelusuriTanggal, setBukaTelusuriTanggal] = useState(false);
-  const [tanggalFilter, setTanggalFilter] = useState("");
-  const inputTanggalRef = useRef<HTMLInputElement | null>(null);
+  const [tanggal, setTanggal] = useState("");
+  const inputTanggalRef = useRef<HTMLButtonElement | null>(null);
 
-  const muatData = useCallback(
-    async (targetPage: number, tgl: string) => {
+  const tampilDataBaru = useCallback((dataBarang: BarangMasuk) => {
+    setDaftarBarang((prev) => {
+      const tanpaDuplikat = prev.filter(
+        (b) => b.idBarang !== dataBarang.idBarang
+      );
+      return [dataBarang, ...tanpaDuplikat];
+    });
+    setJumlahData((prev) => Math.max(prev, 1));
+  }, []);
+
+  const tampilRiwayat = useCallback(
+    (daftarRiwayat: BarangMasuk[], kataSandi = "") => {
+      void kataSandi;
+      setDaftarBarang(daftarRiwayat);
+    },
+    []
+  );
+
+  const tampilHasil = useCallback(
+    (daftarBarang: BarangMasuk[], jumlahData: number) => {
+      setDaftarBarang(daftarBarang);
+      setJumlahData(jumlahData);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const state = location.state as BerandaLocationState | null;
+    if (state?.dataBaru) {
+      tampilDataBaru(state.dataBaru);
+    }
+  }, [location.state, tampilDataBaru]);
+
+  useEffect(() => {
+    let aktif = true;
+    void (async () => {
       setMemuat(true);
       try {
-        const res = await apiClient.ambilDaftarBarang({
-          tanggal: tgl || undefined,
-          page: targetPage,
-          limit: 20,
-        });
-        setDaftarBarang(res.items);
-        setTotal(res.total);
-        setTotalPages(res.total_pages);
+        const hasil = tanggal
+          ? await apiClient.cariBarang({
+              tanggal,
+              nomorHalaman,
+              batasPerHalaman: 20,
+            })
+          : await apiClient.ambilRiwayatBarang({
+              nomorHalaman,
+              batasPerHalaman: 20,
+            });
+        if (!aktif) return;
+        if (tanggal) {
+          tampilHasil(hasil.daftarBarang, hasil.jumlahData);
+        } else {
+          tampilRiwayat(hasil.daftarBarang);
+          setJumlahData(hasil.jumlahData);
+        }
+        setJumlahHalaman(hasil.jumlahHalaman);
       } catch (err) {
+        if (!aktif) return;
         const pesan =
           err instanceof ApiError
             ? err.message
             : "Gagal memuat riwayat barang di Beranda.";
         tampilkanToast(pesan, "error");
       } finally {
-        setMemuat(false);
+        if (aktif) setMemuat(false);
       }
-    },
-    [tampilkanToast]
-  );
+    })();
+    return () => {
+      aktif = false;
+    };
+  }, [nomorHalaman, tanggal, tampilHasil, tampilRiwayat, tampilkanToast]);
 
-  useEffect(() => {
-    void muatData(page, tanggalFilter);
-  }, [muatData, page, tanggalFilter]);
-
-  const toggleTelusuriTanggal = () => {
+  const klikTautanTelusuri = () => {
     setBukaTelusuriTanggal((prev) => {
       const selanjutnya = !prev;
       if (!selanjutnya) {
-        setTanggalFilter("");
-        setPage(1);
+        setTanggal("");
+        setNomorHalaman(1);
       } else {
         window.setTimeout(() => inputTanggalRef.current?.focus(), 0);
       }
@@ -69,15 +141,10 @@ export function Beranda() {
     });
   };
 
-  const handleGantiHalaman = (nomorHalaman: number) => {
-    setPage(nomorHalaman);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
   const grupPerTanggal = kelompokkanPerTanggal(daftarBarang);
 
-  return (
-    <section aria-labelledby="judul-beranda">
+  const tampil = (peran: string) => (
+    <section aria-labelledby="judul-beranda" data-peran={peran}>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-homey-soft-border pb-4">
         <h1
           id="judul-beranda"
@@ -87,7 +154,7 @@ export function Beranda() {
         </h1>
         <button
           type="button"
-          onClick={toggleTelusuriTanggal}
+          onClick={klikTautanTelusuri}
           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-semibold text-homey-forest transition-colors duration-150 hover:bg-homey-soft-tint/70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20"
         >
           <Calendar className="h-4 w-4" strokeWidth={1.65} aria-hidden="true" />
@@ -103,24 +170,23 @@ export function Beranda() {
             <Label htmlFor="beranda-pilih-tanggal" className="mb-1.5">
               Pilih tanggal
             </Label>
-            <Input
+            <DatePicker
               ref={inputTanggalRef}
               id="beranda-pilih-tanggal"
-              type="date"
-              value={tanggalFilter}
-              onChange={(e) => {
-                setTanggalFilter(e.target.value);
-                setPage(1);
+              value={tanggal}
+              onChange={(tgl) => {
+                setTanggal(tgl);
+                setNomorHalaman(1);
               }}
             />
           </div>
-          {tanggalFilter && (
+          {tanggal && (
             <Button
               type="button"
               variant="outline"
               onClick={() => {
-                setTanggalFilter("");
-                setPage(1);
+                setTanggal("");
+                setNomorHalaman(1);
               }}
             >
               Tampilkan Semua
@@ -129,10 +195,10 @@ export function Beranda() {
         </div>
       )}
 
-      {tanggalFilter && !memuat && total > 0 && (
+      {tanggal && !memuat && jumlahData > 0 && (
         <p className="mb-4 text-[14px] tabular-nums text-homey-muted">
-          {daftarBarang.length} dari {total} data pada{" "}
-          {formatTanggalIndo(tanggalFilter)}
+          {daftarBarang.length} dari {jumlahData} data pada{" "}
+          {formatTanggalIndo(tanggal)}
         </p>
       )}
 
@@ -155,10 +221,10 @@ export function Beranda() {
                 {formatTanggalIndo(grup.tanggal)}
               </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-6">
-                {grup.items.map((barang) => (
+                {grup.daftarBarang.map((dataBarang) => (
                   <KartuBarang
-                    key={barang.id_barang}
-                    barang={barang}
+                    key={dataBarang.idBarang}
+                    barang={dataBarang}
                     tampilkanAksi={false}
                   />
                 ))}
@@ -167,12 +233,17 @@ export function Beranda() {
           ))}
 
           <PaginationBar
-            currentPage={page}
-            totalPages={totalPages}
-            onPageChange={handleGantiHalaman}
+            currentPage={nomorHalaman}
+            totalPages={jumlahHalaman}
+            onPageChange={(halamanBaru) => {
+              setNomorHalaman(halamanBaru);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
         </div>
       )}
     </section>
   );
+
+  return tampil(akun?.peran ?? "karyawan");
 }

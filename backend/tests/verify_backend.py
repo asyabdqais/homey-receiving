@@ -1,9 +1,10 @@
-"""Skrip verifikasi arsitektur OOP BCE, aturan UC-01..UC-09, endpoint /docs, dan koneksi DB."""
+"""Skrip verifikasi arsitektur OOP BCE, paket Artifacts/BusinessRules, exact camelCase UML murni, overload, UC-01..UC-09, dan koneksi DB."""
 
 from __future__ import annotations
 
 from abc import ABC
 from datetime import date, datetime, timedelta
+import inspect
 from io import BytesIO
 from pathlib import Path
 import sys
@@ -17,25 +18,172 @@ from fastapi import UploadFile
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
-from app.artifacts.akun import Administrator, Akun, Karyawan
-from app.artifacts.barang_masuk import BarangMasuk
-from app.artifacts.base_entity import BaseEntity
-from app.business_rules.exceptions import ValidasiError
-from app.business_rules.sistem import Sistem
-from app.business_rules.storage_service import StorageService
+from app.Artifacts.Akun import Administrator, Akun, Karyawan
+from app.Artifacts.BarangMasuk import BarangMasuk
+from app.Artifacts.BaseEntity import BaseEntity
+from app.BusinessRules.Exceptions import ValidasiError
+from app.BusinessRules.Sistem import Sistem
+from app.BusinessRules.StorageService import StorageService
 from app.config import settings
 from app.main import app
 
 
 def verifikasi_guardrail_anti_sql_di_router() -> None:
-    """Pastikan tidak ada `sqlalchemy.text` atau raw SQL di routers/ dan business_rules/."""
-    for folder_name in ("routers", "business_rules"):
+    """Pastikan tidak ada `sqlalchemy.text` atau raw SQL di routers/ dan BusinessRules/."""
+    for folder_name in ("routers", "BusinessRules"):
         folder = BACKEND_ROOT / "app" / folder_name
+        assert folder.is_dir(), f"Folder paket {folder_name} tidak ditemukan!"
         for py_file in folder.glob("*.py"):
             isi = py_file.read_text(encoding="utf-8")
             assert "from sqlalchemy" not in isi, f"Pelanggaran SQLAlchemy di {py_file}"
             assert "text(" not in isi, f"Pelanggaran raw SQL text() di {py_file}"
-    print("[OK] Guardrail BCE: Tidak ada SQL langsung di routers/ maupun business_rules/.")
+    assert (BACKEND_ROOT / "app" / "Artifacts" / "Akun.py").is_file()
+    assert (BACKEND_ROOT / "app" / "Artifacts" / "BarangMasuk.py").is_file()
+    assert (BACKEND_ROOT / "app" / "BusinessRules" / "Sistem.py").is_file()
+    print("[OK] Guardrail BCE & struktur paket Artifacts/BusinessRules valid (0 SQL di routers/ & BusinessRules/).")
+
+
+def verifikasi_kontrak_nama_uml_camelcase() -> None:
+    """Pastikan 100% permukaan method publik Akun, BarangMasuk, dan Sistem tepat sama dengan UML tanpa nama tambahan di luar diagram."""
+    wajib_akun = [
+        "validasi",
+        "ambilDaftarAkun",
+        "ambilDataAkun",
+        "cekNamaPengguna",
+        "cekEmail",
+        "simpanAkunBaru",
+        "simpanPerubahan",
+        "simpanKataSandi",
+        "hapusAkun",
+    ]
+    for m in wajib_akun:
+        assert callable(getattr(Akun, m, None)), f"Akun.{m} hilang!"
+
+    # Pastikan seluruh helper teknis Akun bersifat protected (_)
+    for helper_priv in ("_fromRow", "_toDict", "_namaTabel", "_idEntitas", "_cekKoneksi"):
+        assert hasattr(Akun, helper_priv), f"Helper protected Akun.{helper_priv} hilang!"
+        assert not hasattr(Akun, helper_priv.lstrip("_")), (
+            f"Helper teknis {helper_priv.lstrip('_')} tidak boleh publik di Akun!"
+        )
+
+    wajib_barang = [
+        "simpanBarang",
+        "ambilDataBarang",
+        "ambilDaftarBarang",
+        "ambilSemuaBarang",
+        "cariBarang",
+        "simpanPerubahan",
+        "hapusBarang",
+        "ambilRiwayat",
+        "cariRiwayat",
+    ]
+    for m in wajib_barang:
+        assert callable(getattr(BarangMasuk, m, None)), f"BarangMasuk.{m} hilang!"
+
+    # Pastikan seluruh helper teknis BarangMasuk bersifat protected (_)
+    for helper_priv in (
+        "_fromRow",
+        "_toDict",
+        "_namaTabel",
+        "_idEntitas",
+        "_cekKoneksi",
+        "_masihDalamBatasWaktu",
+    ):
+        assert hasattr(BarangMasuk, helper_priv), f"Helper protected BarangMasuk.{helper_priv} hilang!"
+        assert not hasattr(BarangMasuk, helper_priv.lstrip("_")), (
+            f"Helper teknis {helper_priv.lstrip('_')} tidak boleh publik di BarangMasuk!"
+        )
+
+    # Pastikan urutan 9 parameter utama BarangMasuk.simpanPerubahan identik dengan PDF Class Diagram
+    sig_simpan = list(inspect.signature(BarangMasuk.simpanPerubahan).parameters.keys())
+    assert sig_simpan == [
+        "idBarang",
+        "namaBarang",
+        "kategori",
+        "jumlah",
+        "satuan",
+        "pemasok",
+        "catatan",
+        "foto",
+        "pengubah",
+        "tanggalDiterima",
+    ], f"Urutan parameter BarangMasuk.simpanPerubahan tidak sesuai PDF: {sig_simpan}"
+    assert inspect.signature(BarangMasuk.simpanPerubahan).parameters["tanggalDiterima"].default is None
+
+    # Permukaan publik Sistem HARUS 100% tepat sama dengan 29 nama method unik (31 operasi) pada Class Diagram revisi hlm. 2
+    ekspektasi_publik_sistem = {
+        "validasi",
+        "keluar",
+        "akhiriSesi",
+        "ambilDaftarAkun",
+        "ambilDataAkun",
+        "validasiData",
+        "validasiAkun",
+        "validasiKataSandi",
+        "hapusAkun",
+        "ambilDaftarBarang",
+        "ambilDataBarang",
+        "ambilHalamanData",
+        "cariBarang",
+        "ambilRiwayatBarang",
+        "cekHakAkses",
+        "bukaKamera",
+        "simpanBarang",
+        "simpanPerubahan",
+        "cekBatasWaktu",
+        "hapusDataBarang",
+        "batalkanPerubahan",
+        "batalkan",
+        "ambilRiwayat",
+        "ambilSemuaRiwayat",
+        "ambilHalamanRiwayat",
+        "validasiTanggal",
+        "cariRiwayat",
+        "eksporLaporan",
+        "susunBerkas",
+    }
+    aktual_publik_sistem = {m for m in dir(Sistem) if not m.startswith("_")}
+    assert aktual_publik_sistem == ekspektasi_publik_sistem, (
+        f"Permukaan publik Sistem tidak 100% identik dengan Class Diagram revisi!\n"
+        f"Kurang : {ekspektasi_publik_sistem - aktual_publik_sistem}\n"
+        f"Berlebih: {aktual_publik_sistem - ekspektasi_publik_sistem}"
+    )
+
+    # Pastikan urutan 10 parameter utama Sistem.simpanPerubahan 100% identik dengan Class Diagram revisi hlm. 2
+    sig_sistem_simpan = [
+        p.name
+        for p in inspect.signature(Sistem.simpanPerubahan).parameters.values()
+        if p.name != "self" and p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    assert sig_sistem_simpan == [
+        "idBarang",
+        "tanggalDiterima",
+        "namaBarang",
+        "kategori",
+        "jumlah",
+        "satuan",
+        "pemasok",
+        "catatan",
+        "foto",
+        "pengubah",
+    ], f"Urutan parameter Sistem.simpanPerubahan tidak sesuai Class Diagram revisi: {sig_sistem_simpan}"
+
+    # Pastikan orkestrasi pesan data Sequence Diagram dienkapsulasi sebagai method private (_)
+    for helper_priv in ("_kirimTautanReset", "_simpanAkunBaru", "_simpanPerubahanAkun", "_simpanKataSandi"):
+        assert callable(getattr(Sistem, helper_priv, None)), f"Helper private Sistem.{helper_priv} hilang!"
+
+    # Pastikan revisi HalamanRiwayat.tsx memakai `tampilHalaman` (bukan typo lama `ampilHalaman`)
+    halaman_riwayat_path = BACKEND_ROOT.parent / "frontend" / "src" / "Interfaces" / "HalamanRiwayat.tsx"
+    isi_riwayat = halaman_riwayat_path.read_text(encoding="utf-8")
+    assert "tampilHalaman" in isi_riwayat, "HalamanRiwayat.tsx harus memiliki method tampilHalaman!"
+    assert "ampilHalaman" not in isi_riwayat.replace("tampilHalaman", ""), (
+        "Typo lama ampilHalaman tidak boleh tersisa di HalamanRiwayat.tsx!"
+    )
+
+    print(
+        f"[OK] Kontrak 100% exact camelCase UML revisi valid "
+        f"(Sistem memiliki tepat {len(aktual_publik_sistem)} method publik / 31 operasi sesuai Class Diagram hlm. 2, 0 method tambahan)."
+    )
 
 
 def verifikasi_4_pilar_oop() -> None:
@@ -53,101 +201,202 @@ def verifikasi_4_pilar_oop() -> None:
         pass
 
     admin = Administrator(
-        id_akun="AKN001",
-        nama_lengkap="Andi Pratama",
-        nama_pengguna="admin",
-        kata_sandi="rahasia",
+        idAkun="AKN001",
+        namaLengkap="Andi Pratama",
+        namaPengguna="admin",
+        kataSandi="rahasia",
         email="admin.homey@gmail.com",
     )
     rina = Karyawan(
-        id_akun="AKN002",
-        nama_lengkap="Rina",
-        nama_pengguna="rina",
-        kata_sandi="rahasia2",
+        idAkun="AKN002",
+        namaLengkap="Rina",
+        namaPengguna="rina",
+        kataSandi="rahasia2",
     )
     budi = Karyawan(
-        id_akun="AKN003",
-        nama_lengkap="Budi",
-        nama_pengguna="budi",
+        idAkun="AKN003",
+        namaLengkap="Budi",
+        namaPengguna="budi",
     )
 
-    # Enkapsulasi: _kata_sandi tidak pernah bocor di to_dict()
-    assert "kata_sandi" not in admin.to_dict()
-    assert "_kata_sandi" not in admin.to_dict()
-    assert "kata_sandi" not in rina.to_dict()
+    # Enkapsulasi atribut exact camelCase pada Akun
+    for attr in (
+        "_idAkun",
+        "_namaLengkap",
+        "_namaPengguna",
+        "_kataSandi",
+        "_email",
+        "_peran",
+        "_tanggalDibuat",
+        "_isActive",
+    ):
+        assert hasattr(admin, attr), f"Atribut terenkapsulasi Akun.{attr} hilang!"
+    assert admin.idAkun == "AKN001"
+    assert admin.namaLengkap == "Andi Pratama"
+    assert admin.namaPengguna == "admin"
+    assert admin.isActive is True
+    assert not hasattr(admin, "kataSandi"), "kataSandi tidak boleh diekspos lewat getter publik!"
+
+    # _kataSandi tidak pernah bocor di _toDict()
+    assert "kata_sandi" not in admin._toDict()
+    assert "_kataSandi" not in admin._toDict()
+    assert "kataSandi" not in admin._toDict()
+    assert "kata_sandi" not in rina._toDict()
 
     sekarang = datetime(2026, 10, 24, 10, 0, 0)
     barang_baru_rina = BarangMasuk(
-        id_barang="BRG001",
-        tanggal_diterima=date(2026, 10, 24),
-        nama_barang="Susu UHT Full Cream",
+        idBarang="BRG001",
+        tanggalDiterima=date(2026, 10, 24),
+        namaBarang="Susu UHT Full Cream",
         kategori="Belanjaan",
         jumlah=12,
         satuan="liter",
         pemasok="Toko Segar Jaya",
         foto="uploads/susu.jpg",
         penambah="AKN002",
-        waktu_ditambahkan=sekarang - timedelta(minutes=10),
-        waktu_server=sekarang,
+        waktuDitambahkan=sekarang - timedelta(minutes=10),
+        waktuServer=sekarang,
     )
     barang_lama_rina = BarangMasuk(
-        id_barang="BRG002",
-        tanggal_diterima=date(2026, 10, 24),
-        nama_barang="Gula Pasir",
+        idBarang="BRG002",
+        tanggalDiterima=date(2026, 10, 24),
+        namaBarang="Gula Pasir",
         kategori="Belanjaan",
         jumlah=7,
         satuan="unit",
         pemasok="Toko Segar Jaya",
         foto="uploads/gula.jpg",
         penambah="AKN002",
-        waktu_ditambahkan=sekarang - timedelta(minutes=16),
-        waktu_server=sekarang,
+        waktuDitambahkan=sekarang - timedelta(minutes=16),
+        waktuServer=sekarang,
     )
 
+    # Enkapsulasi atribut exact camelCase pada BarangMasuk
+    for attr in (
+        "_idBarang",
+        "_tanggalDiterima",
+        "_namaBarang",
+        "_kategori",
+        "_jumlah",
+        "_satuan",
+        "_pemasok",
+        "_catatan",
+        "_foto",
+        "_penambah",
+        "_waktuDitambahkan",
+        "_pengubah",
+        "_waktuDiubah",
+    ):
+        assert hasattr(barang_baru_rina, attr), f"Atribut terenkapsulasi BarangMasuk.{attr} hilang!"
+    assert barang_baru_rina.idBarang == "BRG001"
+    assert barang_baru_rina.namaBarang == "Susu UHT Full Cream"
+
     # Polimorfisme hak akses
-    assert admin.boleh_kelola_akun() is True
-    assert admin.boleh_ekspor_laporan() is True
-    assert admin.boleh_ubah_barang(barang_baru_rina) is True
-    assert admin.boleh_ubah_barang(barang_lama_rina) is True
-    assert admin.boleh_hapus_barang(barang_lama_rina) is True
+    assert admin.bolehKelolaAkun() is True
+    assert admin.bolehEksporLaporan() is True
+    assert admin.bolehUbahBarang(barang_baru_rina) is True
+    assert admin.bolehUbahBarang(barang_lama_rina) is True
+    assert admin.bolehHapusBarang(barang_lama_rina) is True
 
-    assert rina.boleh_kelola_akun() is False
-    assert rina.boleh_ekspor_laporan() is False
-    assert rina.boleh_ubah_barang(barang_baru_rina) is True
-    assert rina.boleh_ubah_barang(barang_lama_rina) is False  # > 15 menit ditolak
-    assert rina.boleh_hapus_barang(barang_lama_rina) is True  # hapus milik sendiri tetap boleh
+    assert rina.bolehKelolaAkun() is False
+    assert rina.bolehEksporLaporan() is False
+    assert rina.bolehUbahBarang(barang_baru_rina) is True
+    assert rina.bolehUbahBarang(barang_lama_rina) is False  # > 15 menit ditolak
+    assert rina.bolehHapusBarang(barang_lama_rina) is True  # hapus milik sendiri tetap boleh
 
-    assert budi.boleh_ubah_barang(barang_baru_rina) is False  # milik Rina
-    assert budi.boleh_hapus_barang(barang_baru_rina) is False
-    print("[OK] 4 Pilar OOP (Abstraction, Encapsulation, Inheritance, Polymorphism) valid.")
+    assert budi.bolehUbahBarang(barang_baru_rina) is False  # milik Rina
+    assert budi.bolehHapusBarang(barang_baru_rina) is False
+
+    # Sistem.cekHakAkses(idBarang, idPengguna, peran)
+    sistem = Sistem()
+    with patch.object(BarangMasuk, "ambilDataBarang", return_value=barang_baru_rina):
+        assert sistem.cekHakAkses("BRG001", "AKN001", "administrator") is True
+        assert sistem.cekHakAkses("BRG001", "AKN002", "karyawan") is True
+        assert sistem.cekHakAkses("BRG001", "AKN003", "karyawan") is False
+    with patch.object(BarangMasuk, "ambilDataBarang", return_value=barang_lama_rina):
+        assert sistem.cekHakAkses("BRG002", "AKN001", "administrator") is True
+        assert sistem.cekHakAkses("BRG002", "AKN002", "karyawan") is False
+        assert sistem.cekHakAkses("BRG002", "AKN002", "karyawan", aksi="hapus") is True
+
+    print("[OK] 4 Pilar OOP (Abstraction, Encapsulation, Inheritance, Polymorphism) & cekHakAkses valid.")
 
 
-def verifikasi_validasi_sistem_dan_excel() -> None:
-    """Verifikasi aturan validasi Sistem, StorageService (<=2MB), dan ekspor Excel 58 baris."""
+def verifikasi_overload_dan_validasi_sistem() -> None:
+    """Verifikasi seluruh method overloaded (`cekNamaPengguna`, `cariBarang`, `validasiData`, `simpanPerubahan`), StorageService, dan Excel."""
     sistem = Sistem()
     storage = StorageService()
 
-    # Uji ukuran foto > 2 MB ditolak
-    besar = UploadFile(
-        filename="besar.jpg",
-        file=BytesIO(b"\xff\xd8\xff" + b"x" * (2 * 1024 * 1024 + 10)),
-    )
+    # 1. Overload Akun.cekNamaPengguna(namaPengguna) & Akun.cekNamaPengguna(namaPengguna, idAkun)
+    dipanggil_sql: list[tuple[str, dict[str, object]]] = []
+
+    def fake_fetch_one(sql: str, params: dict[str, object] | None = None) -> dict[str, int]:
+        dipanggil_sql.append((sql, params or {}))
+        return {"jumlah": 0}
+
+    with patch.object(Akun, "_fetchOne", side_effect=fake_fetch_one):
+        assert Akun.cekNamaPengguna("rina") is True
+        assert "id_akun <>" not in dipanggil_sql[-1][0]
+        assert dipanggil_sql[-1][1] == {"nama_pengguna": "rina"}
+
+        assert Akun.cekNamaPengguna("rina", "AKN002") is True
+        assert "id_akun <>" in dipanggil_sql[-1][0]
+        assert dipanggil_sql[-1][1] == {"nama_pengguna": "rina", "id_akun": "AKN002"}
+
+    # 2. Overload BarangMasuk.cariBarang & Sistem.cariBarang
+    captured_queries: list[tuple[str, dict[str, object]]] = []
+
+    def fake_barang_fetch_one(sql: str, params: dict[str, object] | None = None) -> dict[str, int]:
+        captured_queries.append((sql, params or {}))
+        return {"total": 0}
+
+    with (
+        patch.object(BarangMasuk, "_fetchOne", side_effect=fake_barang_fetch_one),
+        patch.object(BarangMasuk, "_fetchAll", return_value=[]),
+    ):
+        items1, total1 = BarangMasuk.cariBarang("Susu", "Belanjaan", date(2026, 10, 24))
+        assert items1 == [] and total1 == 0
+        assert captured_queries[-1][1]["pola"] == "%Susu%"
+        assert captured_queries[-1][1]["kategori"] == "Belanjaan"
+        assert captured_queries[-1][1]["tanggal"] == date(2026, 10, 24)
+
+        items2, total2 = BarangMasuk.cariBarang(date(2026, 10, 24))
+        assert items2 == [] and total2 == 0
+        assert "pola" not in captured_queries[-1][1]
+        assert captured_queries[-1][1]["tanggal"] == date(2026, 10, 24)
+
+        items3, total3 = BarangMasuk.cariBarang(tanggal=date(2026, 10, 25))
+        assert items3 == [] and total3 == 0
+        assert captured_queries[-1][1]["tanggal"] == date(2026, 10, 25)
+
+        assert sistem.cariBarang(date(2026, 10, 24))["jumlahData"] == 0
+        assert sistem.cariBarang("Susu", "Belanjaan", "2026-10-24")["jumlahData"] == 0
+
+    # 3. Overload Sistem.validasiData — Bentuk 1: Akun (4 argumen) & Bentuk 2: Barang (7 argumen)
+    assert sistem.validasiData("Rina Sari", "rina", "Rina#2026", "Rina#2026") is True
     try:
-        storage.validasi_dan_baca_foto(besar, wajib=True)
-        raise AssertionError("Foto > 2 MB seharusnya ditolak.")
+        sistem.validasiData("Rina Sari", "rina", "Rina#2026", "Beda#2026")
+        raise AssertionError("Konfirmasi kata sandi berbeda seharusnya ditolak.")
     except ValidasiError as exc:
-        assert exc.message == "Ukuran foto melebihi batas 2 MB"
+        assert exc.message == "Kata sandi tidak cocok"
 
-    # Uji > 1 foto ditolak
-    f1 = UploadFile(filename="1.jpg", file=BytesIO(b"123"))
-    f2 = UploadFile(filename="2.jpg", file=BytesIO(b"456"))
     try:
-        storage.validasi_jumlah_berkas([f1, f2])
-        raise AssertionError("Upload 2 foto seharusnya ditolak.")
-    except ValidasiError:
-        pass
+        sistem.validasiData("Rina Sari", "rina", "pendek", "pendek")
+        raise AssertionError("Kata sandi < 8 karakter seharusnya ditolak.")
+    except ValidasiError as exc:
+        assert exc.message == "Kata sandi minimal 8 karakter"
 
-    # Uji validasi jumlah (bukan angka, <= 0, desimal)
+    assert (
+        sistem.validasiData(
+            "2026-10-24",
+            "Susu UHT",
+            "Belanjaan",
+            12,
+            "liter",
+            "Toko Segar Jaya",
+            "uploads/susu.jpg",
+        )
+        is True
+    )
     for nilai_salah, ekspektasi in [
         ("dua belas", "Jumlah harus berupa angka"),
         ("0", "Jumlah harus lebih dari 0"),
@@ -155,47 +404,147 @@ def verifikasi_validasi_sistem_dan_excel() -> None:
         ("2.5", "Jumlah harus berupa bilangan bulat"),
     ]:
         try:
-            sistem.validasi_data(
-                tanggal_diterima="2026-10-24",
-                nama_barang="Susu",
+            sistem.validasiData(
+                tanggalDiterima="2026-10-24",
+                namaBarang="Susu",
                 kategori="Belanjaan",
                 jumlah=nilai_salah,
                 satuan="liter",
                 pemasok="Toko",
-                ada_foto=True,
+                foto="uploads/susu.jpg",
             )
             raise AssertionError(f"Jumlah {nilai_salah} seharusnya ditolak.")
         except ValidasiError as exc:
             assert exc.message == ekspektasi
 
-    # Uji validasi rentang tanggal riwayat (UC-09 E1)
+    # 4. Sistem._simpanPerubahanAkun (SD UC-02) & Sistem.simpanPerubahan (exact 10 params Class Diagram UC-06)
+    admin_obj = Administrator(idAkun="AKN001", namaLengkap="Andi", namaPengguna="admin")
+    rina_obj = Karyawan(idAkun="AKN002", namaLengkap="Rina", namaPengguna="rina")
+    sekarang = datetime(2026, 10, 24, 10, 0, 0)
+    brg_obj = BarangMasuk(
+        idBarang="BRG001",
+        tanggalDiterima=date(2026, 10, 24),
+        namaBarang="Susu",
+        kategori="Belanjaan",
+        jumlah=5,
+        satuan="liter",
+        pemasok="Toko",
+        foto="uploads/susu.jpg",
+        penambah="AKN002",
+        waktuDitambahkan=sekarang - timedelta(minutes=2),
+        waktuServer=sekarang,
+    )
+    with (
+        patch.object(Akun, "ambilDataAkun", return_value=rina_obj),
+        patch.object(Akun, "cekNamaPengguna", return_value=True),
+        patch.object(Akun, "simpanPerubahan", return_value=rina_obj),
+        patch.object(BarangMasuk, "ambilDataBarang", return_value=brg_obj),
+        patch.object(BarangMasuk, "simpanPerubahan", return_value=brg_obj),
+    ):
+        res_akun = sistem._simpanPerubahanAkun("AKN002", "Rina Baru", "rina", pemohon=admin_obj)
+        assert res_akun["idAkun"] == "AKN002"
+        res_brg = sistem.simpanPerubahan(
+            "BRG001",
+            "2026-10-24",
+            "Susu UHT",
+            "Belanjaan",
+            8,
+            "liter",
+            "Toko Segar",
+            None,
+            "uploads/susu.jpg",
+            "AKN001",
+            pemohon=admin_obj,
+        )
+        assert res_brg["idBarang"] == "BRG001"
+
+    # Uji BarangMasuk.simpanPerubahan (9 argumen PDF tanpa tanggalDiterima vs 10 argumen dengan tanggalDiterima)
+    dml_calls: list[tuple[str, dict[str, object]]] = []
+
+    def fake_execute(sql: str, params: dict[str, object] | None = None) -> int:
+        dml_calls.append((sql, params or {}))
+        return 1
+
+    with (
+        patch.object(BarangMasuk, "_execute", side_effect=fake_execute),
+        patch.object(BarangMasuk, "ambilDataBarang", return_value=brg_obj),
+    ):
+        BarangMasuk.simpanPerubahan(
+            "BRG001", "Susu", "Belanjaan", 5, "liter", "Toko", None, "uploads/susu.jpg", "AKN001"
+        )
+        assert "tanggal_diterima =" not in dml_calls[-1][0]
+        assert "tanggal_diterima" not in dml_calls[-1][1]
+
+        BarangMasuk.simpanPerubahan(
+            "BRG001",
+            "Susu",
+            "Belanjaan",
+            5,
+            "liter",
+            "Toko",
+            None,
+            "uploads/susu.jpg",
+            "AKN001",
+            date(2026, 10, 25),
+        )
+        assert "tanggal_diterima = :tanggal_diterima" in dml_calls[-1][0]
+        assert dml_calls[-1][1]["tanggal_diterima"] == date(2026, 10, 25)
+
+    # 5. Method validasi tambahan & helper kontrol
+    assert sistem.validasiAkun("Rina", "rina") is True
+    assert sistem.validasiKataSandi("Password#1", "Password#1") is True
+    assert sistem.bukaKamera() is True
+    assert sistem.batalkan() is None
+    assert sistem.batalkanPerubahan() is None
+    assert sistem.cekBatasWaktu(datetime.now() - timedelta(minutes=5), "karyawan") is True
+    assert sistem.cekBatasWaktu(datetime.now() - timedelta(minutes=20), "karyawan") is False
+    assert sistem.cekBatasWaktu(datetime.now() - timedelta(hours=5), "administrator") is True
+
+    assert sistem.validasiTanggal(date(2026, 10, 20), date(2026, 10, 24)) is True
     try:
-        sistem.validasi_tanggal(date(2026, 10, 24), date(2026, 10, 23))
+        sistem.validasiTanggal(date(2026, 10, 24), date(2026, 10, 23))
         raise AssertionError("Rentang tanggal terbalik seharusnya ditolak.")
     except ValidasiError as exc:
         assert exc.message == "Tanggal akhir lebih awal dari tanggal awal"
 
-    # Uji ekspor Excel seluruh 58 data (bukan 20 per halaman)
+    besar = UploadFile(
+        filename="besar.jpg",
+        file=BytesIO(b"\xff\xd8\xff" + b"x" * (2 * 1024 * 1024 + 10)),
+    )
+    try:
+        storage.validasiDanBacaFoto(besar, wajib=True)
+        raise AssertionError("Foto > 2 MB seharusnya ditolak.")
+    except ValidasiError as exc:
+        assert exc.message == "Ukuran foto melebihi batas 2 MB"
+
+    f1 = UploadFile(filename="1.jpg", file=BytesIO(b"123"))
+    f2 = UploadFile(filename="2.jpg", file=BytesIO(b"456"))
+    try:
+        storage.validasiJumlahBerkas([f1, f2])
+        raise AssertionError("Upload 2 foto seharusnya ditolak.")
+    except ValidasiError:
+        pass
+
     daftar_58 = [
         BarangMasuk(
-            id_barang=f"BRG{i:03d}",
-            tanggal_diterima=date(2026, 10, 24),
-            nama_barang=f"Barang Simulasi {i}",
+            idBarang=f"BRG{i:03d}",
+            tanggalDiterima=date(2026, 10, 24),
+            namaBarang=f"Barang Simulasi {i}",
             kategori="Belanjaan",
             jumlah=i,
             satuan="unit",
             pemasok="Toko Segar Jaya",
             foto="uploads/simulasi.jpg",
-            nama_penambah="Rina",
+            namaPenambah="Rina",
         )
         for i in range(1, 59)
     ]
-    xlsx_bytes = sistem.susun_berkas(daftar_58)
+    xlsx_bytes = sistem.susunBerkas(daftar_58)
     wb = load_workbook(BytesIO(xlsx_bytes))
     assert "Riwayat" in wb.sheetnames
     ws = wb["Riwayat"]
     assert ws.max_row == 59  # 1 header + 58 baris data
-    print("[OK] Validasi Sistem, StorageService (1 foto <= 2 MB), dan Ekspor Excel (58 baris) valid.")
+    print("[OK] Overload (`cekNamaPengguna`, `cariBarang`, `validasiData`, `simpanPerubahan`), StorageService, dan `susunBerkas` (58 baris) valid.")
 
 
 def verifikasi_alur_http_uc01_sd_uc09() -> None:
@@ -207,44 +556,76 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
 
     paths = client.get("/openapi.json").json().get("paths", {})
     wajib_ada = [
-        ("/api/auth/login", "post"),
-        ("/api/auth/logout", "post"),
-        ("/api/auth/me", "get"),
-        ("/api/auth/reset-password", "post"),
-        ("/api/akun", "get"),
-        ("/api/akun", "post"),
-        ("/api/akun/{id_akun}", "put"),
-        ("/api/akun/{id_akun}/password", "put"),
-        ("/api/akun/{id_akun}", "delete"),
-        ("/api/barang", "get"),
-        ("/api/barang/{id_barang}", "get"),
-        ("/api/barang", "post"),
-        ("/api/barang/{id_barang}", "put"),
-        ("/api/barang/{id_barang}", "delete"),
-        ("/api/riwayat", "get"),
-        ("/api/laporan/excel", "get"),
+        ("/api/Sistem/validasi", "post"),
+        ("/api/Sistem/keluar", "post"),
+        ("/api/Sistem/akunAktif", "get"),
+        ("/api/Sistem/kirimTautanReset", "post"),
+        ("/api/Akun", "get"),
+        ("/api/Akun/{idAkun}", "get"),
+        ("/api/Akun", "post"),
+        ("/api/Akun/{idAkun}", "put"),
+        ("/api/Akun/{idAkun}/kataSandi", "put"),
+        ("/api/Akun/{idAkun}", "delete"),
+        ("/api/BarangMasuk", "get"),
+        ("/api/BarangMasuk/{idBarang}", "get"),
+        ("/api/BarangMasuk", "post"),
+        ("/api/BarangMasuk/{idBarang}", "put"),
+        ("/api/BarangMasuk/{idBarang}", "delete"),
+        ("/api/Sistem/ambilRiwayat", "get"),
+        ("/api/Sistem/eksporLaporan", "get"),
     ]
     for path, method in wajib_ada:
         assert path in paths and method in paths[path], f"Endpoint {method.upper()} {path} hilang!"
 
-    # CORS check
+    assert "/api/Sistem/reset-password/confirm" not in paths
+
     origin_uji = settings.cors_origins[0]
     resp_cors = client.options(
-        "/api/auth/login",
+        "/api/Sistem/validasi",
         headers={"Origin": origin_uji, "Access-Control-Request-Method": "POST"},
     )
     assert resp_cors.headers.get("access-control-allow-origin") == origin_uji
 
     admin_obj = Administrator(
-        id_akun="AKN001",
-        nama_lengkap="Andi Pratama",
-        nama_pengguna="admin",
+        idAkun="AKN001",
+        namaLengkap="Andi Pratama",
+        namaPengguna="admin",
         email="admin.homey@gmail.com",
     )
     rina_obj = Karyawan(
-        id_akun="AKN002",
-        nama_lengkap="Rina",
-        nama_pengguna="rina",
+        idAkun="AKN002",
+        namaLengkap="Rina",
+        namaPengguna="rina",
+    )
+
+    sekarang = datetime(2026, 10, 24, 12, 0, 0)
+    brg_aktif = BarangMasuk(
+        idBarang="BRG001",
+        tanggalDiterima=date(2026, 10, 24),
+        namaBarang="Susu UHT Full Cream",
+        kategori="Belanjaan",
+        jumlah=12,
+        satuan="liter",
+        pemasok="Toko Segar Jaya",
+        foto="uploads/susu.jpg",
+        penambah="AKN002",
+        namaPenambah="Rina",
+        waktuDitambahkan=sekarang - timedelta(minutes=5),
+        waktuServer=sekarang,
+    )
+    brg_lewat = BarangMasuk(
+        idBarang="BRG002",
+        tanggalDiterima=date(2026, 10, 24),
+        namaBarang="Gula Pasir",
+        kategori="Belanjaan",
+        jumlah=7,
+        satuan="unit",
+        pemasok="Toko Segar Jaya",
+        foto="uploads/gula.jpg",
+        penambah="AKN002",
+        namaPenambah="Rina",
+        waktuDitambahkan=sekarang - timedelta(minutes=20),
+        waktuServer=sekarang,
     )
 
     with (
@@ -259,112 +640,223 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
         ),
         patch.object(
             Akun,
-            "ambil_data_akun",
+            "ambilDataAkun",
             side_effect=lambda id_a: (
                 admin_obj if id_a == "AKN001" else (rina_obj if id_a == "AKN002" else None)
             ),
         ),
+        patch.object(Akun, "ambilDaftarAkun", return_value=[admin_obj, rina_obj]),
         patch.object(
             Akun,
-            "cek_email",
+            "cekEmail",
             side_effect=lambda em: em.strip().lower() == "admin.homey@gmail.com",
         ),
+        patch.object(Akun, "cekNamaPengguna", return_value=True),
+        patch.object(Akun, "simpanAkunBaru", return_value=rina_obj),
+        patch.object(Akun, "simpanPerubahan", return_value=rina_obj),
+        patch.object(Akun, "simpanKataSandi", return_value=True),
+        patch.object(Akun, "hapusAkun", return_value=True),
+        patch.object(BarangMasuk, "ambilDaftarBarang", return_value=([brg_aktif], 1)),
+        patch.object(BarangMasuk, "cariBarang", return_value=([brg_aktif], 1)),
+        patch.object(
+            BarangMasuk,
+            "ambilDataBarang",
+            side_effect=lambda id_b: (
+                brg_aktif if id_b == "BRG001" else (brg_lewat if id_b == "BRG002" else None)
+            ),
+        ),
+        patch.object(BarangMasuk, "ambilSemuaBarang", return_value=[brg_aktif]),
+        patch.object(BarangMasuk, "hapusBarang", return_value=True),
+        patch.object(
+            BarangMasuk,
+            "ambilRiwayat",
+            return_value=([{**brg_aktif._toDict(), "jumlahSatuan": "12 liter"}], 1),
+        ),
+        patch.object(
+            BarangMasuk,
+            "cariRiwayat",
+            return_value=([{**brg_aktif._toDict(), "jumlahSatuan": "12 liter"}], 1),
+        ),
     ):
-        # UC-01: Case-sensitive login
         r_fail = client.post(
-            "/api/auth/login", json={"nama_pengguna": "rina", "kata_sandi": "rina#2026"}
+            "/api/Sistem/validasi", json={"namaPengguna": "rina", "kataSandi": "rina#2026"}
         )
         assert r_fail.status_code == 401
         assert r_fail.json()["detail"] == "Nama pengguna atau kata sandi tidak sesuai"
 
         r_rina = client.post(
-            "/api/auth/login", json={"nama_pengguna": "rina", "kata_sandi": "Rina#2026"}
+            "/api/Sistem/validasi", json={"namaPengguna": "rina", "kataSandi": "Rina#2026"}
         )
         assert r_rina.status_code == 200
-        token_rina = r_rina.json()["access_token"]
+        token_rina = r_rina.json()["accessToken"]
 
         r_admin = client.post(
-            "/api/auth/login", json={"nama_pengguna": "admin", "kata_sandi": "Admin#2026"}
+            "/api/Sistem/validasi", json={"namaPengguna": "admin", "kataSandi": "Admin#2026"}
         )
         assert r_admin.status_code == 200
-        token_admin = r_admin.json()["access_token"]
+        token_admin = r_admin.json()["accessToken"]
 
-        # UC-02 & UC-08: Karyawan wajib ditolak 403 Forbidden
         assert (
             client.get(
-                "/api/akun", headers={"Authorization": f"Bearer {token_rina}"}
+                "/api/Akun", headers={"Authorization": f"Bearer {token_rina}"}
             ).status_code
             == 403
         )
         assert (
             client.get(
-                "/api/laporan/excel", headers={"Authorization": f"Bearer {token_rina}"}
+                "/api/Sistem/eksporLaporan", headers={"Authorization": f"Bearer {token_rina}"}
             ).status_code
             == 403
         )
 
-        # UC-02: Administrator ditolak menghapus akun administrator
-        r_del_admin = client.delete(
-            "/api/akun/AKN001", headers={"Authorization": f"Bearer {token_admin}"}
+        assert (
+            client.get(
+                "/api/Akun", headers={"Authorization": f"Bearer {token_admin}"}
+            ).status_code
+            == 200
         )
-        assert r_del_admin.status_code == 403
+        assert (
+            client.get(
+                "/api/Akun/AKN002", headers={"Authorization": f"Bearer {token_admin}"}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                "/api/Akun",
+                headers={"Authorization": f"Bearer {token_admin}"},
+                json={
+                    "namaLengkap": "Rina",
+                    "namaPengguna": "rina_baru",
+                    "kataSandi": "Rina#2026",
+                    "konfirmasiKataSandi": "Rina#2026",
+                },
+            ).status_code
+            == 201
+        )
+        assert (
+            client.put(
+                "/api/Akun/AKN002",
+                headers={"Authorization": f"Bearer {token_admin}"},
+                json={"namaLengkap": "Rina Update", "namaPengguna": "rina"},
+            ).status_code
+            == 200
+        )
+        assert (
+            client.put(
+                "/api/Akun/AKN002/kataSandi",
+                headers={"Authorization": f"Bearer {token_admin}"},
+                json={
+                    "kataSandi": "Baru#2026",
+                    "konfirmasiKataSandi": "Baru#2026",
+                },
+            ).status_code
+            == 200
+        )
+        assert (
+            client.delete(
+                "/api/Akun/AKN002", headers={"Authorization": f"Bearer {token_admin}"}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.delete(
+                "/api/Akun/AKN001", headers={"Authorization": f"Bearer {token_admin}"}
+            ).status_code
+            == 403
+        )
 
-        # UC-04: Reset password tanpa login
         client.cookies.clear()
         r_rs_salah = client.post(
-            "/api/auth/reset-password", json={"email": "admin.homey@gmail.co"}
+            "/api/Sistem/kirimTautanReset", json={"email": "admin.homey@gmail.co"}
         )
         assert r_rs_salah.status_code == 400
         assert r_rs_salah.json()["detail"] == "Email tidak terdaftar"
 
         r_rs_ok = client.post(
-            "/api/auth/reset-password", json={"email": "admin.homey@gmail.com"}
+            "/api/Sistem/kirimTautanReset", json={"email": "admin.homey@gmail.com"}
         )
         assert r_rs_ok.status_code == 200
-        assert "simulasi_tautan" in r_rs_ok.json()
+        assert "simulasiTautan" in r_rs_ok.json()
 
-        # UC-06: Karyawan ditolak mengubah barang > 15 menit (E2), Admin diizinkan
-        sekarang = datetime(2026, 10, 24, 12, 0, 0)
-        brg_lewat = BarangMasuk(
-            id_barang="BRG001",
-            tanggal_diterima=date(2026, 10, 24),
-            nama_barang="Susu UHT Full Cream",
-            kategori="Belanjaan",
-            jumlah=12,
-            satuan="liter",
-            pemasok="Toko Segar Jaya",
-            foto="uploads/susu.jpg",
-            penambah="AKN002",
-            waktu_ditambahkan=sekarang - timedelta(minutes=20),
-            waktu_server=sekarang,
-        )
-        with patch.object(BarangMasuk, "ambil_data_barang", return_value=brg_lewat):
-            r_edit_lewat = client.put(
-                "/api/barang/BRG001",
-                headers={"Authorization": f"Bearer {token_rina}"},
-                data={
-                    "tanggal_diterima": "2026-10-24",
-                    "nama_barang": "Susu UHT Full Cream",
-                    "kategori": "Belanjaan",
-                    "jumlah": "10",
-                    "satuan": "liter",
-                    "pemasok": "Toko Segar Jaya",
-                },
-            )
-            assert r_edit_lewat.status_code == 403
+        for url in (
+            "/api/BarangMasuk",
+            "/api/BarangMasuk?sumber=beranda",
+            "/api/BarangMasuk?nomorHalaman=2",
+            "/api/BarangMasuk?tanggal=2026-10-24",
+            "/api/BarangMasuk?kataKunci=Susu&kategori=Belanjaan&tanggal=2026-10-24",
+            "/api/BarangMasuk/BRG001",
+        ):
             assert (
-                r_edit_lewat.json()["detail"]
-                == "Batas waktu perubahan 15 menit sudah terlewati"
+                client.get(
+                    url, headers={"Authorization": f"Bearer {token_admin}"}
+                ).status_code
+                == 200
             )
 
-        # UC-01 A3: Logout mencabut token sesi
-        r_logout = client.post(
-            "/api/auth/logout", headers={"Authorization": f"Bearer {token_rina}"}
+        r_edit_lewat = client.put(
+            "/api/BarangMasuk/BRG002",
+            headers={"Authorization": f"Bearer {token_rina}"},
+            data={
+                "tanggalDiterima": "2026-10-24",
+                "namaBarang": "Gula Pasir",
+                "kategori": "Belanjaan",
+                "jumlah": "10",
+                "satuan": "unit",
+                "pemasok": "Toko Segar Jaya",
+            },
         )
-        assert r_logout.status_code == 200
+        assert r_edit_lewat.status_code == 403
+        assert (
+            r_edit_lewat.json()["detail"]
+            == "Batas waktu perubahan 15 menit sudah terlewati"
+        )
+
+        assert (
+            client.delete(
+                "/api/BarangMasuk/BRG001", headers={"Authorization": f"Bearer {token_rina}"}
+            ).status_code
+            == 200
+        )
+
+        r_excel = client.get(
+            "/api/Sistem/eksporLaporan", headers={"Authorization": f"Bearer {token_admin}"}
+        )
+        assert r_excel.status_code == 200
+        assert (
+            r_excel.headers["content-type"]
+            == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+
+        for url in (
+            "/api/Sistem/ambilRiwayat",
+            "/api/Sistem/ambilRiwayat?semua=true",
+            "/api/Sistem/ambilRiwayat?nomorHalaman=2",
+            "/api/Sistem/ambilRiwayat?tanggalAwal=2026-10-01&tanggalAkhir=2026-10-31",
+        ):
+            assert (
+                client.get(
+                    url, headers={"Authorization": f"Bearer {token_rina}"}
+                ).status_code
+                == 200
+            )
         assert (
             client.get(
-                "/api/auth/me", headers={"Authorization": f"Bearer {token_rina}"}
+                "/api/Sistem/ambilRiwayat?tanggalAwal=2026-10-24&tanggalAkhir=2026-10-20",
+                headers={"Authorization": f"Bearer {token_rina}"},
+            ).status_code
+            == 400
+        )
+
+        assert (
+            client.post(
+                "/api/Sistem/keluar", headers={"Authorization": f"Bearer {token_rina}"}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.get(
+                "/api/Sistem/akunAktif", headers={"Authorization": f"Bearer {token_rina}"}
             ).status_code
             == 401
         )
@@ -376,14 +868,11 @@ def verifikasi_koneksi_supabase() -> None:
     """Uji koneksi langsung ke PostgreSQL Supabase menggunakan DATABASE_URL dari .env."""
     if "PROJECT_REF" in settings.database_url or "PASSWORD_DB" in settings.database_url:
         print(
-            "[INFO] backend/.env di disk saat ini masih memuat placeholder "
-            "'PROJECT_REF' / 'PASSWORD_DB'. Setelah mengganti nilai DATABASE_URL, "
-            "SUPABASE_URL, dan SUPABASE_SERVICE_KEY di backend/.env lalu menekan Save (Ctrl+S), "
-            "jalankan kembali skrip ini untuk menguji koneksi live ke Supabase."
+            "[INFO] backend/.env masih memuat placeholder 'PROJECT_REF' / 'PASSWORD_DB'."
         )
         return
 
-    info = BaseEntity.cek_koneksi()
+    info = BaseEntity._cekKoneksi()
     print(f"[OK] Koneksi PostgreSQL Supabase berhasil: {info}")
 
     akun_valid = Akun.validasi("admin", "Admin#2026")
@@ -394,13 +883,14 @@ def verifikasi_koneksi_supabase() -> None:
     assert akun_salah_case is None, "Login case-insensitive seharusnya ditolak!"
     print(
         f"[OK] Verifikasi login pgcrypto crypt() live berhasil untuk "
-        f"{akun_valid.nama_lengkap} ({akun_valid.peran})."
+        f"{akun_valid.namaLengkap} ({akun_valid.peran})."
     )
 
 
 if __name__ == "__main__":
     verifikasi_guardrail_anti_sql_di_router()
+    verifikasi_kontrak_nama_uml_camelcase()
     verifikasi_4_pilar_oop()
-    verifikasi_validasi_sistem_dan_excel()
+    verifikasi_overload_dan_validasi_sistem()
     verifikasi_alur_http_uc01_sd_uc09()
     verifikasi_koneksi_supabase()

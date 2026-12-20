@@ -1,14 +1,18 @@
-"""Skema request dan response Pydantic untuk kontrak HTTP API HOMEY."""
+"""Skema request dan response Pydantic untuk kontrak HTTP API HOMEY (100% istilah domain analis)."""
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Optional
 from pydantic import BaseModel, Field
 
 
 class LoginRequest(BaseModel):
-    nama_pengguna: str = Field(default="", description="Nama pengguna (case-sensitive)")
-    kata_sandi: str = Field(default="", description="Kata sandi (case-sensitive)")
+    namaPengguna: str = Field(
+        default="", description="Nama pengguna (case-sensitive)"
+    )
+    kataSandi: str = Field(
+        default="", description="Kata sandi (case-sensitive)"
+    )
 
 
 class ResetPasswordRequest(BaseModel):
@@ -16,67 +20,65 @@ class ResetPasswordRequest(BaseModel):
 
 
 class TambahAkunRequest(BaseModel):
-    nama_lengkap: str = Field(default="", description="Nama lengkap karyawan")
-    nama_pengguna: str = Field(default="", description="Nama pengguna unik karyawan")
-    kata_sandi: str = Field(default="", description="Kata sandi minimal 8 karakter")
-    konfirmasi_kata_sandi: str = Field(
+    namaLengkap: str = Field(default="", description="Nama lengkap karyawan")
+    namaPengguna: str = Field(
+        default="", description="Nama pengguna unik karyawan"
+    )
+    kataSandi: str = Field(
+        default="", description="Kata sandi minimal 8 karakter"
+    )
+    konfirmasiKataSandi: str = Field(
         default="", description="Konfirmasi kata sandi baru"
     )
 
 
 class UbahAkunRequest(BaseModel):
-    nama_lengkap: str = Field(default="", description="Nama lengkap karyawan")
-    nama_pengguna: str = Field(default="", description="Nama pengguna unik karyawan")
+    namaLengkap: str = Field(default="", description="Nama lengkap karyawan")
+    namaPengguna: str = Field(
+        default="", description="Nama pengguna unik karyawan"
+    )
 
 
 class GantiKataSandiRequest(BaseModel):
-    kata_sandi: Optional[str] = Field(
-        default=None, description="Kata sandi baru minimal 8 karakter"
+    kataSandi: str = Field(
+        default="", description="Kata sandi baru minimal 8 karakter"
     )
-    kata_sandi_baru: Optional[str] = Field(
-        default=None, description="Alias opsional untuk kata_sandi"
-    )
-    konfirmasi_kata_sandi: str = Field(
+    konfirmasiKataSandi: str = Field(
         default="", description="Konfirmasi kata sandi baru"
     )
 
-    def ambil_kata_sandi(self) -> str:
-        if self.kata_sandi is not None:
-            return self.kata_sandi
-        return self.kata_sandi_baru or ""
-
 
 class AkunResponse(BaseModel):
-    id_akun: str
-    nama_lengkap: str
-    nama_pengguna: str
+    idAkun: str
+    namaLengkap: str
+    namaPengguna: str
     email: Optional[str] = None
     peran: str
-    is_active: bool
-    tanggal_dibuat: Optional[str] = None
+    isActive: bool
+    tanggalDibuat: Optional[str] = None
 
 
 class LoginResponse(BaseModel):
-    message: str
-    access_token: str
-    token_type: str = "bearer"
+    pesan: str
+    accessToken: str
+    tokenType: str = "bearer"
     akun: AkunResponse
 
 
 class ResetPasswordResponse(BaseModel):
-    message: str
+    pesan: str
     email: str
-    simulasi_tautan: str
+    simulasiTautan: str
 
 
 class MessageResponse(BaseModel):
-    message: str
+    pesan: str
 
 
 class BarangMasukResponse(BaseModel):
-    id_barang: str
-    tanggal_diterima: str
-    nama_barang: str
+    idBarang: str
+    tanggalDiterima: str
+    namaBarang: str
     kategori: str
     jumlah: int
     satuan: str
@@ -84,28 +86,45 @@ class BarangMasukResponse(BaseModel):
     catatan: Optional[str] = None
     foto: str
     penambah: Optional[str] = None
-    nama_penambah: str
-    waktu_ditambahkan: Optional[str] = None
+    namaPenambah: str
+    waktuDitambahkan: Optional[str] = None
     pengubah: Optional[str] = None
-    nama_pengubah: Optional[str] = None
-    waktu_diubah: Optional[str] = None
-    boleh_ubah: bool = False
-    boleh_hapus: bool = False
+    namaPengubah: Optional[str] = None
+    waktuDiubah: Optional[str] = None
+    bolehUbah: bool = False
+    bolehHapus: bool = False
 
 
 class DaftarBarangResponse(BaseModel):
-    items: list[BarangMasukResponse]
-    total: int
-    page: int
-    limit: int
-    total_pages: int
-    message: str
+    daftarBarang: list[BarangMasukResponse]
+    jumlahData: int
+    nomorHalaman: int
+    batasPerHalaman: int
+    jumlahHalaman: int
+    pesan: str
+
+
+class RiwayatBarangResponse(BaseModel):
+    idBarang: str
+    tanggalDiterima: str
+    namaBarang: str
+    kategori: str
+    jumlah: int
+    satuan: str
+    jumlahSatuan: str
+    pemasok: str
+    catatan: Optional[str] = None
+    foto: str
+    namaPenambah: str
+    waktuDitambahkan: Optional[str] = None
+    namaPengubah: Optional[str] = None
+    waktuDiubah: Optional[str] = None
 
 
 class DaftarRiwayatResponse(BaseModel):
-    items: list[dict[str, Any]]
-    total: int
-    page: int
-    limit: int
-    total_pages: int
-    message: str
+    daftarRiwayat: list[RiwayatBarangResponse]
+    jumlahData: int
+    nomorHalaman: int
+    batasPerHalaman: int
+    jumlahHalaman: int
+    pesan: str

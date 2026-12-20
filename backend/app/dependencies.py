@@ -7,21 +7,21 @@ from typing import Optional
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.artifacts.akun import Akun
-from app.business_rules.sistem import Sistem, sistem_utama
+from app.Artifacts.Akun import Akun
+from app.BusinessRules.Sistem import Sistem, sistemUtama
 
 COOKIE_TOKEN_NAME = "homey_access_token"
-bearer_scheme = HTTPBearer(auto_error=False)
+bearerScheme = HTTPBearer(auto_error=False)
 
 
-def dapatkan_sistem() -> Sistem:
+def dapatkanSistem() -> Sistem:
     """Kembalikan instance kontrol `Sistem` aktif."""
-    return sistem_utama
+    return sistemUtama
 
 
-def ekstrak_token_request(
+def ekstrakTokenRequest(
     request: Request,
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearerScheme),
 ) -> Optional[str]:
     """Ambil JWT token dari header `Authorization: Bearer` atau httpOnly cookie."""
     if credentials and credentials.credentials:
@@ -29,9 +29,9 @@ def ekstrak_token_request(
     return request.cookies.get(COOKIE_TOKEN_NAME)
 
 
-def dapatkan_akun_aktif(
-    token: Optional[str] = Depends(ekstrak_token_request),
-    sistem: Sistem = Depends(dapatkan_sistem),
+def dapatkanAkunAktif(
+    token: Optional[str] = Depends(ekstrakTokenRequest),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> Akun:
     """Kembalikan objek polimorfik `Administrator` atau `Karyawan` yang sedang login."""
-    return sistem.ambil_akun_dari_token(token)
+    return sistem._ambilAkunDariToken(token)

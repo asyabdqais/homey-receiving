@@ -6,14 +6,14 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Response
 
-from app.artifacts.akun import Akun
-from app.business_rules.sistem import Sistem
+from app.Artifacts.Akun import Akun
+from app.BusinessRules.Sistem import Sistem
 from app.config import settings
 from app.dependencies import (
     COOKIE_TOKEN_NAME,
-    dapatkan_akun_aktif,
-    dapatkan_sistem,
-    ekstrak_token_request,
+    dapatkanAkunAktif,
+    dapatkanSistem,
+    ekstrakTokenRequest,
 )
 from app.schemas import (
     AkunResponse,
@@ -24,23 +24,23 @@ from app.schemas import (
     ResetPasswordResponse,
 )
 
-router = APIRouter(prefix="/api/auth", tags=["Auth"])
+router = APIRouter(prefix="/api/Sistem", tags=["Sistem"])
 
 
-@router.post("/login", response_model=LoginResponse)
-def login(
+@router.post("/validasi", response_model=LoginResponse)
+def validasi(
     payload: LoginRequest,
     response: Response,
-    sistem: Sistem = Depends(dapatkan_sistem),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
     """UC-01: Validasi login case-sensitive dan buat sesi aktif."""
     hasil = sistem.validasi(
-        nama_pengguna=payload.nama_pengguna,
-        kata_sandi=payload.kata_sandi,
+        namaPengguna=payload.namaPengguna,
+        kataSandi=payload.kataSandi,
     )
     response.set_cookie(
         key=COOKIE_TOKEN_NAME,
-        value=hasil["access_token"],
+        value=hasil["accessToken"],
         httponly=True,
         max_age=settings.jwt_expire_hours * 3600,
         samesite="lax",
@@ -49,11 +49,11 @@ def login(
     return hasil
 
 
-@router.post("/logout", response_model=MessageResponse)
-def logout(
+@router.post("/keluar", response_model=MessageResponse)
+def keluar(
     response: Response,
-    token: Optional[str] = Depends(ekstrak_token_request),
-    sistem: Sistem = Depends(dapatkan_sistem),
+    token: Optional[str] = Depends(ekstrakTokenRequest),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, str]:
     """UC-01 A3: Akhiri sesi login pengguna aktif."""
     hasil = sistem.keluar(token)
@@ -61,18 +61,18 @@ def logout(
     return hasil
 
 
-@router.get("/me", response_model=AkunResponse)
-def profil_aktif(
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
+@router.get("/akunAktif", response_model=AkunResponse)
+def profilAktif(
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
 ) -> dict[str, Any]:
     """Ambil profil dan peran pengguna yang sedang login."""
-    return akun_aktif.to_dict()
+    return akunAktif._toDict()
 
 
-@router.post("/reset-password", response_model=ResetPasswordResponse)
-def reset_password(
+@router.post("/kirimTautanReset", response_model=ResetPasswordResponse)
+def kirimTautanReset(
     payload: ResetPasswordRequest,
-    sistem: Sistem = Depends(dapatkan_sistem),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, str]:
     """UC-04: Cek email administrator & kirim respons simulasi tautan (tanpa login)."""
-    return sistem.reset_password(payload.email)
+    return sistem._kirimTautanReset(payload.email)

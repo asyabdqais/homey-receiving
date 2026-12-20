@@ -28,20 +28,20 @@ export function KartuBarang({
 }: KartuBarangProps) {
   const [gambarGagal, setGambarGagal] = useState(false);
   const urlFoto = apiClient.resolveFotoUrl(barang.foto);
-  const jamTambah = formatJamMenit(barang.waktu_ditambahkan);
-  const jamUbah = formatJamMenit(barang.waktu_diubah);
-  const inisial = (barang.nama_barang || "?").trim().charAt(0).toUpperCase();
+  const jamTambah = formatJamMenit(barang.waktuDitambahkan);
+  const jamUbah = formatJamMenit(barang.waktuDiubah);
+  const inisial = (barang.namaBarang || "?").trim().charAt(0).toUpperCase();
 
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-homey-soft-border bg-white shadow-[0_1px_2px_rgba(24,36,29,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-homey-sage hover:shadow-[0_6px_18px_rgba(24,36,29,0.06)]">
       <div
         className="relative grid h-[168px] place-items-center overflow-hidden font-sans text-[38px] font-bold text-homey-forest/40"
-        style={{ backgroundColor: warnaPlaceholder(barang.id_barang) }}
+        style={{ backgroundColor: warnaPlaceholder(barang.idBarang) }}
       >
         {urlFoto && !gambarGagal ? (
           <img
             src={urlFoto}
-            alt={`Foto ${barang.nama_barang}`}
+            alt={`Foto ${barang.namaBarang}`}
             loading="lazy"
             onError={() => setGambarGagal(true)}
             className="h-full w-full object-cover"
@@ -56,35 +56,30 @@ export function KartuBarang({
 
       <div className="flex flex-1 flex-col gap-1 p-4">
         <h4 className="font-sans text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-homey-dark">
-          {barang.nama_barang}
+          {barang.namaBarang}
         </h4>
         <span className="text-[14px] font-semibold tabular-nums text-homey-forest">
           {barang.jumlah} {barang.satuan}
         </span>
         <span className="text-[13.5px] text-homey-muted">{barang.pemasok}</span>
-        {barang.catatan && (
-          <span className="mt-1 line-clamp-2 text-[13px] text-homey-muted">
-            Catatan: {barang.catatan}
-          </span>
-        )}
 
         <div className="mt-2 flex flex-col gap-0.5 border-t border-homey-soft-border/75 pt-2.5">
           <small className="text-[12px] tabular-nums text-homey-muted">
-            Ditambahkan oleh {barang.nama_penambah}
+            Ditambahkan oleh {barang.namaPenambah}
             {jamTambah ? `, ${jamTambah}` : ""}
           </small>
 
-          {barang.nama_pengubah && (
+          {barang.namaPengubah && (
             <small className="text-[12px] tabular-nums text-homey-muted">
-              Diubah oleh {barang.nama_pengubah}
+              Diubah oleh {barang.namaPengubah}
               {jamUbah ? `, ${jamUbah}` : ""}
             </small>
           )}
         </div>
 
-        {tampilkanAksi && (barang.boleh_ubah || barang.boleh_hapus) && (
+        {tampilkanAksi && (barang.bolehUbah || barang.bolehHapus) && (
           <div className="mt-auto flex items-center gap-2 pt-3">
-            {barang.boleh_ubah && onEdit && (
+            {barang.bolehUbah && onEdit && (
               <Button
                 type="button"
                 variant="outline"
@@ -94,7 +89,7 @@ export function KartuBarang({
                 Edit
               </Button>
             )}
-            {barang.boleh_hapus && onHapus && (
+            {barang.bolehHapus && onHapus && (
               <Button
                 type="button"
                 variant="dangerOutline"

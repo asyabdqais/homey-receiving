@@ -4,22 +4,22 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Response
 
-from app.artifacts.akun import Akun
-from app.business_rules.sistem import Sistem
-from app.dependencies import dapatkan_akun_aktif, dapatkan_sistem
+from app.Artifacts.Akun import Akun
+from app.BusinessRules.Sistem import Sistem
+from app.dependencies import dapatkanAkunAktif, dapatkanSistem
 
-router = APIRouter(prefix="/api/laporan", tags=["Laporan"])
+router = APIRouter(prefix="/api/Sistem", tags=["Sistem"])
 
 
-@router.get("/excel")
-def ekspor_excel(
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+@router.get("/eksporLaporan")
+def eksporLaporan(
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> Response:
     """UC-08: Unduh laporan Excel (.xlsx) berisi SELURUH data barang masuk."""
-    berkas_bytes = sistem.ekspor_laporan(akun_aktif)
+    berkasBytes = sistem.eksporLaporan(pemohon=akunAktif)
     return Response(
-        content=berkas_bytes,
+        content=berkasBytes,
         media_type=(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         ),

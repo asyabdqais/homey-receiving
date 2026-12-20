@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,9 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Kamera } from "@/Interfaces/Kamera";
 
 interface DialogKameraProps {
   open: boolean;
+  kamera?: Kamera;
   onClose: () => void;
   onCapture: (file: File) => void;
   onFallbackFilePicker: () => void;
@@ -19,95 +21,78 @@ interface DialogKameraProps {
 
 export function DialogKamera({
   open,
+  kamera,
   onClose,
   onCapture,
   onFallbackFilePicker,
 }: DialogKameraProps) {
+  const kameraAktif = useMemo(() => kamera ?? new Kamera(), [kamera]);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
   const [pesanGagal, setPesanGagal] = useState<string | null>(null);
   const [siap, setSiap] = useState(false);
 
   useEffect(() => {
     if (!open) {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      }
+      kameraAktif.klikBatal();
       setSiap(false);
       setPesanGagal(null);
       return;
     }
 
     let dibatalkan = false;
-    async function mulaiKamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setPesanGagal("Perangkat browser tidak mendukung akses kamera langsung.");
-        return;
-      }
+    async function bukaKameraPerangkat() {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
-          audio: false,
-        });
+        await kameraAktif.buka(videoRef.current);
         if (dibatalkan) {
-          stream.getTracks().forEach((t) => t.stop());
+          kameraAktif.klikBatal();
           return;
         }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-          setSiap(true);
-        }
-      } catch {
-        setPesanGagal(
-          "Izin kamera tidak tersedia atau kamera tidak terdeteksi di perangkat ini."
-        );
+        setSiap(true);
+      } catch (err) {
+        if (dibatalkan) return;
+        const pesan =
+          err instanceof Error
+            ? err.message
+            : "Izin kamera tidak tersedia atau kamera tidak terdeteksi di perangkat ini.";
+        setPesanGagal(pesan);
       }
     }
 
-    void mulaiKamera();
+    void bukaKameraPerangkat();
     return () => {
       dibatalkan = true;
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      }
+      kameraAktif.klikBatal();
     };
-  }, [open]);
+  }, [open, kameraAktif]);
 
-  const handleAmbilFoto = () => {
+  const prosesAmbilFoto = async () => {
     const video = videoRef.current;
     if (!video) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    try {
+      const fileTangkapan = await kameraAktif.ambilFoto(video);
+      const fileDisimpan = kameraAktif.klikSimpan() ?? fileTangkapan;
+      onCapture(fileDisimpan);
+      onClose();
+    } catch {
+      setPesanGagal("Gagal mengambil foto dari kamera.");
+    }
+  };
 
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) return;
-        const file = new File([blob], `kamera-homey-${Date.now()}.jpg`, {
-          type: "image/jpeg",
-        });
-        onCapture(file);
-        onClose();
-      },
-      "image/jpeg",
-      0.85
-    );
+  const prosesBatal = () => {
+    kameraAktif.klikBatal();
+    onClose();
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
+    <Dialog open={open} onOpenChange={(v) => !v && prosesBatal()}>
+      <DialogContent
+        overlayClassName="z-[65]"
+        className="z-[65] w-[min(520px,calc(100vw-32px))]"
+      >
         <DialogHeader>
-          <DialogTitle>Ambil Foto Barang</DialogTitle>
-          <DialogDescription>
-            Arahkan kamera ke barang masuk, lalu tekan Ambil Foto.
+          <DialogTitle>Ambil foto</DialogTitle>
+          <DialogDescription className="sr-only">
+            Kamera untuk mengambil foto barang masuk.
           </DialogDescription>
         </DialogHeader>
 
@@ -118,11 +103,11 @@ export function DialogKamera({
               type="button"
               variant="default"
               onClick={() => {
-                onClose();
+                prosesBatal();
                 onFallbackFilePicker();
               }}
             >
-              Gunakan Kamera / Galeri Perangkat
+              Pilih foto
             </Button>
           </div>
         ) : (
@@ -150,7 +135,7 @@ export function DialogKamera({
         )}
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={prosesBatal}>
             Batal
           </Button>
           {!pesanGagal && (
@@ -158,9 +143,9 @@ export function DialogKamera({
               type="button"
               variant="default"
               disabled={!siap}
-              onClick={handleAmbilFoto}
+              onClick={() => void prosesAmbilFoto()}
             >
-              Ambil Foto
+              Ambil foto
             </Button>
           )}
         </DialogFooter>

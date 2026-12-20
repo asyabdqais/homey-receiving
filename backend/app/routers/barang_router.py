@@ -6,17 +6,17 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile, status
 
-from app.artifacts.akun import Akun
-from app.business_rules.sistem import Sistem
-from app.dependencies import dapatkan_akun_aktif, dapatkan_sistem
+from app.Artifacts.Akun import Akun
+from app.BusinessRules.Sistem import Sistem
+from app.dependencies import dapatkanAkunAktif, dapatkanSistem
 from app.schemas import BarangMasukResponse, DaftarBarangResponse, MessageResponse
 
-router = APIRouter(prefix="/api/barang", tags=["Barang"])
+router = APIRouter(prefix="/api/BarangMasuk", tags=["BarangMasuk"])
 
 
 @router.get("", response_model=DaftarBarangResponse)
-def daftar_barang(
-    q: Optional[str] = Query(
+def cariBarang(
+    kataKunci: Optional[str] = Query(
         default=None, description="Kata kunci pencarian nama barang atau pemasok"
     ),
     kategori: Optional[str] = Query(
@@ -25,111 +25,146 @@ def daftar_barang(
     tanggal: Optional[str] = Query(
         default=None, description="Filter tanggal diterima (YYYY-MM-DD)"
     ),
-    page: int = Query(default=1, ge=1, description="Nomor halaman"),
-    limit: int = Query(default=20, ge=1, le=20, description="Maksimal 20 barang/halaman"),
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+    sumber: Optional[str] = Query(
+        default=None, description="Konteks pemanggilan (beranda atau data)"
+    ),
+    nomorHalaman: int = Query(default=1, ge=1, description="Nomor halaman"),
+    batasPerHalaman: int = Query(
+        default=20, ge=1, le=20, description="Maksimal 20 barang/halaman"
+    ),
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
     """UC-05: Lihat, cari, dan filter data penerimaan barang masuk."""
-    return sistem.cari_barang(
-        pemohon=akun_aktif,
-        kata_kunci=q,
-        kategori=kategori,
-        tanggal=tanggal,
-        page=page,
-        limit=limit,
+    if kataKunci or kategori or tanggal:
+        if tanggal and not kataKunci and not kategori:
+            return sistem.cariBarang(
+                tanggal=tanggal,
+                pemohon=akunAktif,
+                nomorHalaman=nomorHalaman,
+                batasPerHalaman=batasPerHalaman,
+            )
+        return sistem.cariBarang(
+            kataKunci=kataKunci,
+            kategori=kategori,
+            tanggal=tanggal,
+            pemohon=akunAktif,
+            nomorHalaman=nomorHalaman,
+            batasPerHalaman=batasPerHalaman,
+        )
+
+    if sumber == "beranda":
+        return sistem.ambilRiwayatBarang(
+            pemohon=akunAktif,
+            nomorHalaman=nomorHalaman,
+            batasPerHalaman=batasPerHalaman,
+        )
+
+    if nomorHalaman > 1:
+        return sistem.ambilHalamanData(
+            nomorHalaman=nomorHalaman,
+            pemohon=akunAktif,
+            batasPerHalaman=batasPerHalaman,
+        )
+
+    return sistem.ambilDaftarBarang(
+        pemohon=akunAktif,
+        nomorHalaman=nomorHalaman,
+        batasPerHalaman=batasPerHalaman,
     )
 
 
-@router.get("/{id_barang}", response_model=BarangMasukResponse)
-def detail_barang(
-    id_barang: str,
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+@router.get("/{idBarang}", response_model=BarangMasukResponse)
+def ambilDataBarang(
+    idBarang: str,
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
     """UC-05 & UC-06: Ambil detail 1 barang untuk pra-isi Form Ubah Barang."""
-    return sistem.ambil_data_barang(pemohon=akun_aktif, id_barang=id_barang)
+    return sistem.ambilDataBarang(idBarang=idBarang, pemohon=akunAktif)
 
 
 @router.post(
     "", response_model=BarangMasukResponse, status_code=status.HTTP_201_CREATED
 )
-async def tambah_barang(
+async def simpanBarang(
     request: Request,
-    tanggal_diterima: str = Form(default=""),
-    nama_barang: str = Form(default=""),
+    tanggalDiterima: str = Form(default=""),
+    namaBarang: str = Form(default=""),
     kategori: str = Form(default=""),
-    kategori_lainnya: Optional[str] = Form(default=None),
+    kategoriLainnya: Optional[str] = Form(default=None),
     jumlah: str = Form(default=""),
     satuan: str = Form(default=""),
-    satuan_lainnya: Optional[str] = Form(default=None),
+    satuanLainnya: Optional[str] = Form(default=None),
     pemasok: str = Form(default=""),
     catatan: Optional[str] = Form(default=None),
     foto: Optional[UploadFile] = File(default=None),
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
     """UC-03: Tambah barang masuk baru (foto wajib 1 gambar <= 2 MB, jumlah int > 0)."""
-    form_data = await request.form()
-    daftar_foto = form_data.getlist("foto")
-    return sistem.simpan_barang(
-        pemohon=akun_aktif,
-        tanggal_diterima=tanggal_diterima,
-        nama_barang=nama_barang,
+    formData = await request.form()
+    daftarFoto = formData.getlist("foto")
+    return sistem.simpanBarang(
+        tanggalDiterima=tanggalDiterima,
+        namaBarang=namaBarang,
         kategori=kategori,
-        kategori_lainnya=kategori_lainnya,
         jumlah=jumlah,
         satuan=satuan,
-        satuan_lainnya=satuan_lainnya,
         pemasok=pemasok,
         catatan=catatan,
-        berkas_foto=foto,
-        daftar_berkas=daftar_foto,
+        foto=foto,
+        penambah=str(akunAktif.idAkun),
+        pemohon=akunAktif,
+        daftarBerkas=daftarFoto,
+        kategoriLainnya=kategoriLainnya,
+        satuanLainnya=satuanLainnya,
     )
 
 
-@router.put("/{id_barang}", response_model=BarangMasukResponse)
-async def ubah_barang(
-    id_barang: str,
+@router.put("/{idBarang}", response_model=BarangMasukResponse)
+async def simpanPerubahan(
+    idBarang: str,
     request: Request,
-    tanggal_diterima: str = Form(default=""),
-    nama_barang: str = Form(default=""),
+    tanggalDiterima: str = Form(default=""),
+    namaBarang: str = Form(default=""),
     kategori: str = Form(default=""),
-    kategori_lainnya: Optional[str] = Form(default=None),
+    kategoriLainnya: Optional[str] = Form(default=None),
     jumlah: str = Form(default=""),
     satuan: str = Form(default=""),
-    satuan_lainnya: Optional[str] = Form(default=None),
+    satuanLainnya: Optional[str] = Form(default=None),
     pemasok: str = Form(default=""),
     catatan: Optional[str] = Form(default=None),
     foto: Optional[UploadFile] = File(default=None),
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
     """UC-06: Ubah data barang masuk (cek hak akses & batas 15 menit khusus karyawan)."""
-    form_data = await request.form()
-    daftar_foto = form_data.getlist("foto")
-    return sistem.simpan_perubahan(
-        pemohon=akun_aktif,
-        id_barang=id_barang,
-        tanggal_diterima=tanggal_diterima,
-        nama_barang=nama_barang,
+    formData = await request.form()
+    daftarFoto = formData.getlist("foto")
+    return sistem.simpanPerubahan(
+        idBarang=idBarang,
+        tanggalDiterima=tanggalDiterima,
+        namaBarang=namaBarang,
         kategori=kategori,
-        kategori_lainnya=kategori_lainnya,
         jumlah=jumlah,
         satuan=satuan,
-        satuan_lainnya=satuan_lainnya,
         pemasok=pemasok,
         catatan=catatan,
-        berkas_foto=foto,
-        daftar_berkas=daftar_foto,
+        foto=foto,
+        pengubah=str(akunAktif.idAkun),
+        pemohon=akunAktif,
+        daftarBerkas=daftarFoto,
+        kategoriLainnya=kategoriLainnya,
+        satuanLainnya=satuanLainnya,
     )
 
 
-@router.delete("/{id_barang}", response_model=MessageResponse)
-def hapus_barang(
-    id_barang: str,
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+@router.delete("/{idBarang}", response_model=MessageResponse)
+def hapusDataBarang(
+    idBarang: str,
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, str]:
     """UC-07: Hapus data barang masuk (administrator semua, karyawan milik sendiri)."""
-    return sistem.hapus_data_barang(pemohon=akun_aktif, id_barang=id_barang)
+    return sistem.hapusDataBarang(idBarang=idBarang, pemohon=akunAktif)

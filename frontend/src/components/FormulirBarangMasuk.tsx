@@ -1,8 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
 import { DialogKamera } from "@/components/DialogKamera";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { Kamera } from "@/Interfaces/Kamera";
 import { apiClient, type BarangMasuk } from "@/services/ApiClient";
 
 const KATEGORI_BAKU = ["Belanjaan", "Paket"] as const;
@@ -10,21 +19,21 @@ const SATUAN_BAKU = ["liter", "unit", "gram", "kilogram", "buah"] as const;
 const MAX_FOTO_BYTES = 2 * 1024 * 1024; // 2 MB
 
 export interface NilaiFormulirBarang {
-  tanggal_diterima: string;
-  nama_barang: string;
+  tanggalDiterima: string;
+  namaBarang: string;
   kategori: string;
-  kategori_lainnya: string;
+  kategoriLainnya: string;
   jumlah: string;
   satuan: string;
-  satuan_lainnya: string;
+  satuanLainnya: string;
   pemasok: string;
   catatan: string;
   fileFoto: File | null;
 }
 
 interface ErrorKolomBarang {
-  tanggal_diterima?: string;
-  nama_barang?: string;
+  tanggalDiterima?: string;
+  namaBarang?: string;
   kategori?: string;
   jumlah?: string;
   satuan?: string;
@@ -32,12 +41,29 @@ interface ErrorKolomBarang {
   foto?: string;
 }
 
+export interface SnapshotInputBarang {
+  tanggalDiterima: string;
+  namaBarang: string;
+  kategori: string;
+  jumlah: number;
+  satuan: string;
+  pemasok: string;
+  catatan: string;
+  foto: string;
+}
+
 interface FormulirBarangMasukProps {
   judul: string;
   modeUbah?: boolean;
+  inModal?: boolean;
   dataAwal?: BarangMasuk | null;
   sedangMenyimpan: boolean;
   errorServer?: string;
+  kamera?: Kamera;
+  onInputChange?: (snapshot: SnapshotInputBarang) => void;
+  onPilihFoto?: () => void;
+  onPilihAmbilFoto?: () => void;
+  onPratinjauFoto?: (foto: string) => void;
   onSimpan: (formData: FormData) => Promise<void>;
   onBatal: () => void;
 }
@@ -45,9 +71,15 @@ interface FormulirBarangMasukProps {
 export function FormulirBarangMasuk({
   judul,
   modeUbah = false,
+  inModal = false,
   dataAwal = null,
   sedangMenyimpan,
   errorServer,
+  kamera,
+  onInputChange,
+  onPilihFoto,
+  onPilihAmbilFoto,
+  onPratinjauFoto,
   onSimpan,
   onBatal,
 }: FormulirBarangMasukProps) {
@@ -61,9 +93,9 @@ export function FormulirBarangMasuk({
     !SATUAN_BAKU.includes(dataAwal.satuan as (typeof SATUAN_BAKU)[number]);
 
   const [tanggalDiterima, setTanggalDiterima] = useState(
-    dataAwal?.tanggal_diterima?.slice(0, 10) || ""
+    dataAwal?.tanggalDiterima?.slice(0, 10) || ""
   );
-  const [namaBarang, setNamaBarang] = useState(dataAwal?.nama_barang || "");
+  const [namaBarang, setNamaBarang] = useState(dataAwal?.namaBarang || "");
   const [kategori, setKategori] = useState(
     dataAwal?.kategori
       ? isKategoriLainAwal
@@ -98,16 +130,53 @@ export function FormulirBarangMasuk({
 
   const inputPilihFotoRef = useRef<HTMLInputElement | null>(null);
   const inputKameraFallbackRef = useRef<HTMLInputElement | null>(null);
+  const onInputChangeRef = useRef(onInputChange);
+  const onPratinjauFotoRef = useRef(onPratinjauFoto);
+  onInputChangeRef.current = onInputChange;
+  onPratinjauFotoRef.current = onPratinjauFoto;
 
   useEffect(() => {
     if (!fileFoto) {
       setPratinjauLokal("");
+      onPratinjauFotoRef.current?.(
+        dataAwal?.foto ? apiClient.resolveFotoUrl(dataAwal.foto) : ""
+      );
       return;
     }
     const objUrl = URL.createObjectURL(fileFoto);
     setPratinjauLokal(objUrl);
+    onPratinjauFotoRef.current?.(objUrl);
     return () => URL.revokeObjectURL(objUrl);
-  }, [fileFoto]);
+  }, [fileFoto, dataAwal?.foto]);
+
+  useEffect(() => {
+    const katEfektif = kategori === "dan lainnya" ? kategoriLainnya : kategori;
+    const satEfektif = satuan === "dan lainnya" ? satuanLainnya : satuan;
+    const jumlahAngka = Number(jumlah.replace(",", ".")) || 0;
+    const fotoLabel = fileFoto?.name || dataAwal?.foto || "";
+    onInputChangeRef.current?.({
+      tanggalDiterima,
+      namaBarang,
+      kategori: katEfektif,
+      jumlah: jumlahAngka,
+      satuan: satEfektif,
+      pemasok,
+      catatan,
+      foto: fotoLabel,
+    });
+  }, [
+    tanggalDiterima,
+    namaBarang,
+    kategori,
+    kategoriLainnya,
+    jumlah,
+    satuan,
+    satuanLainnya,
+    pemasok,
+    catatan,
+    fileFoto,
+    dataAwal?.foto,
+  ]);
 
   const terapkanFileFoto = (file: File | undefined) => {
     if (!file) return;
@@ -131,10 +200,10 @@ export function FormulirBarangMasuk({
     const nextErr: ErrorKolomBarang = {};
 
     if (!tanggalDiterima.trim()) {
-      nextErr.tanggal_diterima = "Tanggal diterima wajib diisi";
+      nextErr.tanggalDiterima = "Tanggal diterima wajib diisi";
     }
     if (!namaBarang.trim()) {
-      nextErr.nama_barang = "Nama barang wajib diisi";
+      nextErr.namaBarang = "Nama barang wajib diisi";
     }
 
     if (!kategori) {
@@ -179,21 +248,21 @@ export function FormulirBarangMasuk({
     return Object.keys(nextErr).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const prosesSimpan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validasiFormulir()) return;
 
     const fd = new FormData();
-    fd.append("tanggal_diterima", tanggalDiterima.trim());
-    fd.append("nama_barang", namaBarang.trim());
+    fd.append("tanggalDiterima", tanggalDiterima.trim());
+    fd.append("namaBarang", namaBarang.trim());
     fd.append("kategori", kategori);
     if (kategori === "dan lainnya") {
-      fd.append("kategori_lainnya", kategoriLainnya.trim());
+      fd.append("kategoriLainnya", kategoriLainnya.trim());
     }
     fd.append("jumlah", jumlah.trim());
     fd.append("satuan", satuan);
     if (satuan === "dan lainnya") {
-      fd.append("satuan_lainnya", satuanLainnya.trim());
+      fd.append("satuanLainnya", satuanLainnya.trim());
     }
     fd.append("pemasok", pemasok.trim());
     fd.append("catatan", catatan.trim());
@@ -209,7 +278,7 @@ export function FormulirBarangMasuk({
       ? apiClient.resolveFotoUrl(dataAwal.foto)
       : "";
   const urlPratinjau = pratinjauLokal || urlFotoLama;
-  const inisialPratinjau = (namaBarang || dataAwal?.nama_barang || "")
+  const inisialPratinjau = (namaBarang || dataAwal?.namaBarang || "")
     .trim()
     .charAt(0)
     .toUpperCase();
@@ -217,13 +286,19 @@ export function FormulirBarangMasuk({
   return (
     <>
       <form
-        onSubmit={handleSubmit}
+        onSubmit={prosesSimpan}
         noValidate
-        className="mx-auto grid max-w-[780px] grid-cols-1 md:grid-cols-2 gap-x-6 rounded-2xl border border-homey-soft-border bg-white p-6 md:p-8 shadow-[0_1px_2px_rgba(24,36,29,0.04)]"
+        className={
+          inModal
+            ? "grid grid-cols-1 md:grid-cols-2 gap-x-6"
+            : "mx-auto grid max-w-[780px] grid-cols-1 md:grid-cols-2 gap-x-6 rounded-2xl border border-homey-soft-border bg-white p-6 md:p-8 shadow-[0_1px_2px_rgba(24,36,29,0.04)]"
+        }
       >
-        <h1 className="md:col-span-2 mb-6 font-sans text-[22px] font-bold leading-tight tracking-[-0.02em] text-homey-dark">
-          {judul}
-        </h1>
+        {!inModal && (
+          <h1 className="md:col-span-2 mb-6 font-sans text-[22px] font-bold leading-tight tracking-[-0.02em] text-homey-dark">
+            {judul}
+          </h1>
+        )}
 
         {errorServer && (
           <div
@@ -239,28 +314,27 @@ export function FormulirBarangMasuk({
           <Label htmlFor="fm-tanggal" requiredMark className="mb-1">
             Tanggal diterima
           </Label>
-          <Input
+          <DatePicker
             id="fm-tanggal"
-            type="date"
             value={tanggalDiterima}
-            onChange={(e) => {
-              setTanggalDiterima(e.target.value);
-              if (errors.tanggal_diterima) {
-                setErrors((p) => ({ ...p, tanggal_diterima: undefined }));
+            onChange={(tgl) => {
+              setTanggalDiterima(tgl);
+              if (errors.tanggalDiterima) {
+                setErrors((p) => ({ ...p, tanggalDiterima: undefined }));
               }
             }}
-            hasError={!!errors.tanggal_diterima}
+            hasError={!!errors.tanggalDiterima}
             aria-describedby={
-              errors.tanggal_diterima ? "err-fm-tanggal" : undefined
+              errors.tanggalDiterima ? "err-fm-tanggal" : undefined
             }
           />
-          {errors.tanggal_diterima && (
+          {errors.tanggalDiterima && (
             <p
               id="err-fm-tanggal"
               role="alert"
               className="mt-1 text-[13px] text-homey-danger"
             >
-              {errors.tanggal_diterima}
+              {errors.tanggalDiterima}
             </p>
           )}
         </div>
@@ -275,20 +349,20 @@ export function FormulirBarangMasuk({
             value={namaBarang}
             onChange={(e) => {
               setNamaBarang(e.target.value);
-              if (errors.nama_barang) {
-                setErrors((p) => ({ ...p, nama_barang: undefined }));
+              if (errors.namaBarang) {
+                setErrors((p) => ({ ...p, namaBarang: undefined }));
               }
             }}
-            hasError={!!errors.nama_barang}
-            aria-describedby={errors.nama_barang ? "err-fm-nama" : undefined}
+            hasError={!!errors.namaBarang}
+            aria-describedby={errors.namaBarang ? "err-fm-nama" : undefined}
           />
-          {errors.nama_barang && (
+          {errors.namaBarang && (
             <p
               id="err-fm-nama"
               role="alert"
               className="mt-1 text-[13px] text-homey-danger"
             >
-              {errors.nama_barang}
+              {errors.namaBarang}
             </p>
           )}
         </div>
@@ -298,39 +372,36 @@ export function FormulirBarangMasuk({
           <Label htmlFor="fm-kategori" requiredMark className="mb-1">
             Kategori
           </Label>
-          <select
-            id="fm-kategori"
+          <Select
             value={kategori}
-            onChange={(e) => {
-              const v = e.target.value;
+            onValueChange={(v) => {
               setKategori(v);
               if (v !== "dan lainnya") setKategoriLainnya("");
               if (errors.kategori) {
                 setErrors((p) => ({ ...p, kategori: undefined }));
               }
             }}
-            aria-invalid={errors.kategori ? true : undefined}
-            aria-describedby={errors.kategori ? "err-fm-kategori" : undefined}
-            className={`h-10 w-full rounded-xl border bg-white px-3.5 text-[14.5px] text-homey-dark transition-[border-color,box-shadow] duration-150 focus-visible:border-homey-forest focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20 ${
-              errors.kategori
-                ? "border-homey-danger bg-homey-danger-tint/35 focus-visible:border-homey-danger focus-visible:ring-homey-danger/20"
-                : "border-homey-input-border"
-            }`}
           >
-            <option value="" disabled hidden>
-              Pilih kategori
-            </option>
-            {KATEGORI_BAKU.map((kat) => (
-              <option key={kat} value={kat}>
-                {kat}
-              </option>
-            ))}
-            <option value="dan lainnya">dan lainnya</option>
-          </select>
+            <SelectTrigger
+              id="fm-kategori"
+              hasError={!!errors.kategori}
+              aria-describedby={errors.kategori ? "err-fm-kategori" : undefined}
+            >
+              <SelectValue placeholder="Pilih kategori" />
+            </SelectTrigger>
+            <SelectContent>
+              {KATEGORI_BAKU.map((kat) => (
+                <SelectItem key={kat} value={kat}>
+                  {kat}
+                </SelectItem>
+              ))}
+              <SelectItem value="dan lainnya">dan lainnya</SelectItem>
+            </SelectContent>
+          </Select>
           {kategori === "dan lainnya" && (
             <Input
               id="fm-kategori-lainnya"
-              aria-label="Ketik kategori manual"
+              aria-label="Ketik kategori"
               placeholder="Ketik kategori"
               value={kategoriLainnya}
               onChange={(e) => {
@@ -388,39 +459,36 @@ export function FormulirBarangMasuk({
           <Label htmlFor="fm-satuan" requiredMark className="mb-1">
             Satuan
           </Label>
-          <select
-            id="fm-satuan"
+          <Select
             value={satuan}
-            onChange={(e) => {
-              const v = e.target.value;
+            onValueChange={(v) => {
               setSatuan(v);
               if (v !== "dan lainnya") setSatuanLainnya("");
               if (errors.satuan) {
                 setErrors((p) => ({ ...p, satuan: undefined }));
               }
             }}
-            aria-invalid={errors.satuan ? true : undefined}
-            aria-describedby={errors.satuan ? "err-fm-satuan" : undefined}
-            className={`h-10 w-full rounded-xl border bg-white px-3.5 text-[14.5px] text-homey-dark transition-[border-color,box-shadow] duration-150 focus-visible:border-homey-forest focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20 ${
-              errors.satuan
-                ? "border-homey-danger bg-homey-danger-tint/35 focus-visible:border-homey-danger focus-visible:ring-homey-danger/20"
-                : "border-homey-input-border"
-            }`}
           >
-            <option value="" disabled hidden>
-              Pilih satuan
-            </option>
-            {SATUAN_BAKU.map((sat) => (
-              <option key={sat} value={sat}>
-                {sat}
-              </option>
-            ))}
-            <option value="dan lainnya">dan lainnya</option>
-          </select>
+            <SelectTrigger
+              id="fm-satuan"
+              hasError={!!errors.satuan}
+              aria-describedby={errors.satuan ? "err-fm-satuan" : undefined}
+            >
+              <SelectValue placeholder="Pilih satuan" />
+            </SelectTrigger>
+            <SelectContent>
+              {SATUAN_BAKU.map((sat) => (
+                <SelectItem key={sat} value={sat}>
+                  {sat}
+                </SelectItem>
+              ))}
+              <SelectItem value="dan lainnya">dan lainnya</SelectItem>
+            </SelectContent>
+          </Select>
           {satuan === "dan lainnya" && (
             <Input
               id="fm-satuan-lainnya"
-              aria-label="Ketik satuan manual"
+              aria-label="Ketik satuan"
               placeholder="Ketik satuan"
               value={satuanLainnya}
               onChange={(e) => {
@@ -536,7 +604,10 @@ export function FormulirBarangMasuk({
                 type="button"
                 variant="outline"
                 disabled={sedangMenyimpan}
-                onClick={() => inputPilihFotoRef.current?.click()}
+                onClick={() => {
+                  onPilihFoto?.();
+                  inputPilihFotoRef.current?.click();
+                }}
               >
                 Pilih foto
               </Button>
@@ -544,19 +615,16 @@ export function FormulirBarangMasuk({
                 type="button"
                 variant="outline"
                 disabled={sedangMenyimpan}
-                onClick={() => setDialogKameraTerbuka(true)}
+                onClick={() => {
+                  onPilihAmbilFoto?.();
+                  setDialogKameraTerbuka(true);
+                }}
               >
                 Ambil foto
               </Button>
             </div>
           </div>
 
-          {fileFoto && (
-            <small className="mb-1 block text-[13px] tabular-nums text-homey-dark">
-              Berkas dipilih: {fileFoto.name} (
-              {(fileFoto.size / (1024 * 1024)).toFixed(2)} MB)
-            </small>
-          )}
           <small className="block text-[13px] text-homey-muted">
             Hanya bisa mengunggah maksimal 1 foto dengan ukuran maksimal 2 MB.
           </small>
@@ -585,7 +653,6 @@ export function FormulirBarangMasuk({
             type="submit"
             variant="default"
             isLoading={sedangMenyimpan}
-            loadingText={fileFoto ? "Mengunggah foto..." : "Menyimpan..."}
           >
             Simpan
           </Button>
@@ -594,6 +661,7 @@ export function FormulirBarangMasuk({
 
       <DialogKamera
         open={dialogKameraTerbuka}
+        kamera={kamera}
         onClose={() => setDialogKameraTerbuka(false)}
         onCapture={(file) => terapkanFileFoto(file)}
         onFallbackFilePicker={() => inputKameraFallbackRef.current?.click()}

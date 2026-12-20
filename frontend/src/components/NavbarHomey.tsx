@@ -8,13 +8,17 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
-  PlusCircle,
   Users,
   X,
   type LucideIcon,
 } from "lucide-react";
+import logoHomey from "@/assets/logo-homey.svg";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { klikKeluar, klikMenuBeranda } from "@/Interfaces/Beranda";
+import { klikMenuDataBarang } from "@/Interfaces/HalamanDataBarang";
+import { klikMenuKelolaAkun } from "@/Interfaces/HalamanKelolaAkun";
+import { klikMenuRiwayat } from "@/Interfaces/HalamanRiwayat";
 import { cn, formatLabelPeran } from "@/lib/utils";
 
 export function NavbarHomey() {
@@ -57,13 +61,6 @@ export function NavbarHomey() {
       Icon: Home,
     },
     {
-      key: "form",
-      label: "Tambah Barang Masuk",
-      path: "/barang/tambah",
-      aktif: location.pathname === "/barang/tambah",
-      Icon: PlusCircle,
-    },
-    {
       key: "data",
       label: "Data Barang Masuk",
       path: "/data-barang",
@@ -91,10 +88,20 @@ export function NavbarHomey() {
 
   const handleNavigasi = (targetPath: string) => {
     setDrawerTerbuka(false);
-    if (targetPath === "/barang/tambah") {
-      const asal =
-        location.pathname === "/barang/tambah" ? "/" : location.pathname;
-      navigate("/barang/tambah", { state: { from: asal } });
+    if (targetPath === "/") {
+      klikMenuBeranda(navigate);
+      return;
+    }
+    if (targetPath === "/data-barang") {
+      klikMenuDataBarang(navigate);
+      return;
+    }
+    if (targetPath === "/riwayat") {
+      klikMenuRiwayat(navigate);
+      return;
+    }
+    if (targetPath === "/kelola-akun") {
+      klikMenuKelolaAkun(navigate);
       return;
     }
     navigate(targetPath);
@@ -105,8 +112,7 @@ export function NavbarHomey() {
     setSedangKeluar(true);
     setDrawerTerbuka(false);
     try {
-      await keluar();
-      navigate("/login", { replace: true });
+      await klikKeluar(keluar, navigate);
     } finally {
       setSedangKeluar(false);
     }
@@ -129,7 +135,7 @@ export function NavbarHomey() {
             className="cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20"
           >
             <img
-              src="/logo-homey-dark.png"
+              src={logoHomey}
               alt="HOMEY"
               className="block h-8 w-auto select-none"
             />
@@ -208,7 +214,7 @@ export function NavbarHomey() {
         {!modeCiut && (
           <div className="mb-3 flex flex-col px-1.5 leading-tight">
             <strong className="truncate text-[13.5px] font-semibold text-homey-dark">
-              {akun.nama_lengkap}
+              {akun.namaLengkap}
             </strong>
             <small className="mt-0.5 text-[12px] font-medium text-homey-muted">
               {formatLabelPeran(akun.peran)}
@@ -221,7 +227,6 @@ export function NavbarHomey() {
           variant="headerLogout"
           size="sm"
           isLoading={sedangKeluar}
-          loadingText={modeCiut ? undefined : "Keluar..."}
           title={modeCiut ? "Keluar" : undefined}
           aria-label="Keluar"
           className={cn(
@@ -260,7 +265,7 @@ export function NavbarHomey() {
             className="cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-homey-forest/20"
           >
             <img
-              src="/logo-homey-dark.png"
+              src={logoHomey}
               alt="HOMEY"
               className="block h-8 w-auto select-none"
             />
@@ -268,7 +273,7 @@ export function NavbarHomey() {
         </div>
 
         <span className="truncate max-w-[150px] text-right text-[13px] font-medium text-homey-muted">
-          {akun.nama_lengkap}
+          {akun.namaLengkap}
         </span>
       </header>
 

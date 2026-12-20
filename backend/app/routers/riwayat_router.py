@@ -6,32 +6,55 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Query
 
-from app.artifacts.akun import Akun
-from app.business_rules.sistem import Sistem
-from app.dependencies import dapatkan_akun_aktif, dapatkan_sistem
+from app.Artifacts.Akun import Akun
+from app.BusinessRules.Sistem import Sistem
+from app.dependencies import dapatkanAkunAktif, dapatkanSistem
 from app.schemas import DaftarRiwayatResponse
 
-router = APIRouter(prefix="/api/riwayat", tags=["Riwayat"])
+router = APIRouter(prefix="/api/Sistem", tags=["Sistem"])
 
 
-@router.get("", response_model=DaftarRiwayatResponse)
-def daftar_riwayat(
-    tanggal_awal: Optional[str] = Query(
+@router.get("/ambilRiwayat", response_model=DaftarRiwayatResponse)
+def cariRiwayat(
+    tanggalAwal: Optional[str] = Query(
         default=None, description="Dari tanggal (YYYY-MM-DD)"
     ),
-    tanggal_akhir: Optional[str] = Query(
+    tanggalAkhir: Optional[str] = Query(
         default=None, description="Sampai tanggal (YYYY-MM-DD)"
     ),
-    page: int = Query(default=1, ge=1, description="Nomor halaman"),
-    limit: int = Query(default=20, ge=1, le=20, description="Maksimal 20 data/halaman"),
-    akun_aktif: Akun = Depends(dapatkan_akun_aktif),
-    sistem: Sistem = Depends(dapatkan_sistem),
+    semua: bool = Query(
+        default=False, description="Tampilkan seluruh riwayat tanpa filter tanggal"
+    ),
+    nomorHalaman: int = Query(default=1, ge=1, description="Nomor halaman"),
+    batasPerHalaman: int = Query(
+        default=20, ge=1, le=20, description="Maksimal 20 data/halaman"
+    ),
+    akunAktif: Akun = Depends(dapatkanAkunAktif),
+    sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
     """UC-09: Ambil tabel riwayat aktivitas read-only dengan filter rentang tanggal."""
-    return sistem.cari_riwayat(
-        pemohon=akun_aktif,
-        tanggal_awal=tanggal_awal,
-        tanggal_akhir=tanggal_akhir,
-        page=page,
-        limit=limit,
+    if tanggalAwal or tanggalAkhir:
+        return sistem.cariRiwayat(
+            tanggalAwal=tanggalAwal,
+            tanggalAkhir=tanggalAkhir,
+            pemohon=akunAktif,
+            nomorHalaman=nomorHalaman,
+            batasPerHalaman=batasPerHalaman,
+        )
+    if semua:
+        return sistem.ambilSemuaRiwayat(
+            pemohon=akunAktif,
+            nomorHalaman=nomorHalaman,
+            batasPerHalaman=batasPerHalaman,
+        )
+    if nomorHalaman > 1:
+        return sistem.ambilHalamanRiwayat(
+            nomorHalaman=nomorHalaman,
+            pemohon=akunAktif,
+            batasPerHalaman=batasPerHalaman,
+        )
+    return sistem.ambilRiwayat(
+        pemohon=akunAktif,
+        nomorHalaman=nomorHalaman,
+        batasPerHalaman=batasPerHalaman,
     )
