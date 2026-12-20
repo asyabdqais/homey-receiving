@@ -39,8 +39,6 @@ export function NavbarHomey() {
 
   if (!akun) return null;
 
-  const isUbahBarang = /^\/barang\/[^/]+\/ubah$/.test(location.pathname);
-
   const menuItems: Array<{
     key: string;
     label: string;
@@ -59,7 +57,7 @@ export function NavbarHomey() {
       key: "data",
       label: "Data Barang Masuk",
       path: "/data-barang",
-      aktif: location.pathname === "/data-barang" || isUbahBarang,
+      aktif: location.pathname === "/data-barang",
       Icon: Package,
     },
     {

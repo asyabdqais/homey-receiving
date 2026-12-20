@@ -6,13 +6,13 @@ import {
   Route,
   Routes,
   useLocation,
+  useParams,
 } from "react-router-dom";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { NavbarHomey } from "@/components/NavbarHomey";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { Beranda } from "@/interfaces/Beranda";
-import { FormUbahBarang } from "@/interfaces/FormUbahBarang";
 import { HalamanDataBarang } from "@/interfaces/HalamanDataBarang";
 import { HalamanKelolaAkun } from "@/interfaces/HalamanKelolaAkun";
 import { HalamanLogin } from "@/interfaces/HalamanLogin";
@@ -84,6 +84,17 @@ function RuteTamu() {
   return <Outlet />;
 }
 
+function RedirectUbahBarang() {
+  const { idBarang } = useParams<{ idBarang: string }>();
+  return (
+    <Navigate
+      to="/data-barang"
+      state={idBarang ? { editId: idBarang } : null}
+      replace
+    />
+  );
+}
+
 function KontenAplikasi() {
   const { memuatSesi } = useAuth();
 
@@ -114,7 +125,7 @@ function KontenAplikasi() {
           />
           <Route
             path="/barang/:idBarang/ubah"
-            element={<FormUbahBarang />}
+            element={<RedirectUbahBarang />}
           />
           <Route path="/riwayat" element={<HalamanRiwayat />} />
           <Route path="/kelola-akun" element={<HalamanKelolaAkun />} />

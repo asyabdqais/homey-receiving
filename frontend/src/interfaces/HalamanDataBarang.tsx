@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { KartuBarang } from "@/components/KartuBarang";
 import { FormTambahBarang } from "@/interfaces/FormTambahBarang";
+import { FormUbahBarang } from "@/interfaces/FormUbahBarang";
 import {
   SkeletonGridBarang,
   useDelayedLoading,
@@ -41,13 +42,17 @@ export function HalamanDataBarang() {
   const tampilkanSkeleton = useDelayedLoading(memuat, 150);
 
   const [dialogTambahTerbuka, setDialogTambahTerbuka] = useState(false);
+  const [idBarangEdit, setIdBarangEdit] = useState<string | null>(null);
   const [targetHapus, setTargetHapus] = useState<BarangMasuk | null>(null);
   const [sedangMenghapus, setSedangMenghapus] = useState(false);
 
   useEffect(() => {
-    const state = location.state as { bukaTambah?: boolean } | null;
+    const state = location.state as { bukaTambah?: boolean; editId?: string } | null;
     if (state?.bukaTambah) {
       setDialogTambahTerbuka(true);
+      navigate(location.pathname, { replace: true, state: null });
+    } else if (state?.editId) {
+      setIdBarangEdit(state.editId);
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.pathname, location.state, navigate]);
@@ -236,7 +241,7 @@ export function HalamanDataBarang() {
                     key={barang.id_barang}
                     barang={barang}
                     tampilkanAksi={true}
-                    onEdit={(b) => navigate(`/barang/${b.id_barang}/ubah`)}
+                    onEdit={(b) => setIdBarangEdit(b.id_barang)}
                     onHapus={(b) => setTargetHapus(b)}
                   />
                 ))}
@@ -259,6 +264,22 @@ export function HalamanDataBarang() {
       <FormTambahBarang
         open={dialogTambahTerbuka}
         onOpenChange={setDialogTambahTerbuka}
+      />
+
+      {/* Pop-up Card Formulir Ubah Barang Masuk (UC-06) */}
+      <FormUbahBarang
+        idBarang={idBarangEdit}
+        open={!!idBarangEdit}
+        onOpenChange={(terbuka) => !terbuka && setIdBarangEdit(null)}
+        onBerhasil={() =>
+          void muatDaftarBarang(
+            page,
+            kataKunciDebounced,
+            kategori,
+            tanggal,
+            false
+          )
+        }
       />
 
       {/* Dialog Konfirmasi Hapus Barang (UC-07) */}
