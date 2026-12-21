@@ -126,8 +126,9 @@ export class ApiClient {
   private readonly tokenStorageKey = "homey_access_token";
 
   constructor(baseUrl?: string) {
-    const rawUrl =
-      baseUrl || import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+    const envBaseUrl =
+      import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "";
+    const rawUrl = (baseUrl ?? envBaseUrl).trim();
     this.baseUrl = rawUrl.replace(/\/+$/, "");
   }
 

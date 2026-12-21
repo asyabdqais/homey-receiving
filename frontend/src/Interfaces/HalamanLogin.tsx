@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Lock, User } from "lucide-react";
 import logoHomey from "@/assets/logo-homey.svg";
@@ -21,7 +21,19 @@ export function HalamanLogin() {
   const [errNamaPengguna, setErrNamaPengguna] = useState("");
   const [errKataSandi, setErrKataSandi] = useState("");
   const [sedangMemproses, setSedangMemproses] = useState(false);
+  const [tampilCatatanColdStart, setTampilCatatanColdStart] = useState(false);
   const [logoGagal, setLogoGagal] = useState(false);
+
+  useEffect(() => {
+    if (!sedangMemproses) {
+      setTampilCatatanColdStart(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setTampilCatatanColdStart(true);
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [sedangMemproses]);
 
   const tampilPesanKesalahan = (
     pesan: string,
@@ -112,6 +124,15 @@ export function HalamanLogin() {
 
         {/* Tengah Vertikal: Form Masuk (max-width 400px) */}
         <main className="mx-auto my-auto w-full max-w-[400px] py-8 lg:py-4">
+          <div className="mb-8">
+            <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-homey-dark">
+              Masuk
+            </h1>
+            <p className="mt-2 text-[15px] text-homey-muted">
+              Masukkan akun Anda untuk melanjutkan
+            </p>
+          </div>
+
           <form
             onSubmit={klikMasuk}
             noValidate
@@ -125,6 +146,7 @@ export function HalamanLogin() {
                 id="login-nama-pengguna"
                 name="namaPengguna"
                 pill
+                placeholder="Masukkan nama pengguna"
                 autoComplete="username"
                 autoCapitalize="off"
                 autoCorrect="off"
@@ -151,13 +173,21 @@ export function HalamanLogin() {
             </div>
 
             <div>
-              <Label htmlFor="login-kata-sandi" className="mb-2">
-                Kata sandi
-              </Label>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <Label htmlFor="login-kata-sandi">Kata sandi</Label>
+                <Link
+                  to="/reset-password"
+                  onClick={klikTautanReset}
+                  className="text-[13.5px] font-medium text-homey-forest transition-colors duration-150 hover:text-homey-forest-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-homey-forest/30 rounded-sm"
+                >
+                  Reset kata sandi
+                </Link>
+              </div>
               <PasswordInput
                 id="login-kata-sandi"
                 name="kataSandi"
                 pill
+                placeholder="Masukkan kata sandi"
                 autoComplete="current-password"
                 leftIcon={<Lock className="h-4 w-4" strokeWidth={1.6} />}
                 value={nilaiKataSandi}
@@ -185,24 +215,26 @@ export function HalamanLogin() {
                 type="submit"
                 size="lg"
                 isLoading={sedangMemproses}
+                loadingText="Memproses..."
                 className="w-full"
               >
                 Masuk
               </Button>
             </div>
 
-            <div className="pt-3 text-center">
-              <p className="text-[13.5px] text-homey-muted">
-                Karyawan lupa kata sandi? Hubungi administrator
-              </p>
-              <Link
-                to="/reset-password"
-                onClick={klikTautanReset}
-                className="mt-2 inline-block text-[14px] font-medium text-homey-forest underline underline-offset-4 transition-colors duration-150 hover:text-homey-forest-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-homey-forest/30 rounded-sm"
+            {tampilCatatanColdStart && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-center text-[12.5px] leading-relaxed text-homey-muted"
               >
-                Reset kata sandi
-              </Link>
-            </div>
+                Menghubungkan ke server, mohon tunggu sebentar...
+              </p>
+            )}
+
+            <p className="pt-2 text-center text-[13.5px] text-homey-muted">
+              Karyawan lupa kata sandi? Hubungi administrator
+            </p>
           </form>
         </main>
 

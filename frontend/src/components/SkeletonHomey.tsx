@@ -210,18 +210,28 @@ export function SkeletonTabelAkun({ jumlahBaris = 6 }: { jumlahBaris?: number })
 /**
  * Skeleton formulir 2 kolom untuk FormUbahBarang.tsx saat mengambil detail barang.
  */
-export function SkeletonFormulirBarang() {
+export function SkeletonFormulirBarang({
+  inModal = false,
+}: {
+  inModal?: boolean;
+}) {
   const fields = Array.from({ length: 6 }, (_, i) => i);
 
   return (
     <div
       role="status"
       aria-label="Memuat formulir ubah barang"
-      className="mx-auto grid max-w-[780px] grid-cols-1 gap-x-6 rounded-2xl border border-homey-soft-border bg-white p-6 md:grid-cols-2 md:p-8 shadow-[0_1px_2px_rgba(24,36,29,0.04)]"
+      className={
+        inModal
+          ? "grid grid-cols-1 gap-x-6 md:grid-cols-2"
+          : "mx-auto grid max-w-[780px] grid-cols-1 gap-x-6 rounded-2xl border border-homey-soft-border bg-white p-6 md:grid-cols-2 md:p-8 shadow-[0_1px_2px_rgba(24,36,29,0.04)]"
+      }
     >
-      <div className="mb-6 md:col-span-2">
-        <SkeletonBar className="h-7 w-64" />
-      </div>
+      {!inModal && (
+        <div className="mb-6 md:col-span-2">
+          <SkeletonBar className="h-7 w-64" />
+        </div>
+      )}
 
       {fields.map((idx) => (
         <div key={idx} className="mb-4">

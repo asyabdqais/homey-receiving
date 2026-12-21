@@ -30,6 +30,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_origin_regex=settings.cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -73,9 +74,15 @@ def root() -> dict[str, str]:
     return {
         "service": "HOMEY Backend API",
         "version": "2.1.0",
-        "storage_mode": settings.storage_mode,
+        "storageMode": settings.storage_mode,
         "docs": "/docs",
     }
+
+
+@app.get("/health", tags=["Health"])
+def health() -> dict[str, str]:
+    """Endpoint healthcheck ringan untuk verifikasi container Railway."""
+    return {"status": "ok"}
 
 
 @app.get("/api/health", tags=["Health"])

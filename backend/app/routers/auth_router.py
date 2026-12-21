@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.Artifacts.Akun import Akun
 from app.BusinessRules.Sistem import Sistem
@@ -27,9 +27,23 @@ from app.schemas import (
 router = APIRouter(prefix="/api/Sistem", tags=["Sistem"])
 
 
+def _isPermintaanHttps(request: Request) -> bool:
+    """Deteksi HTTPS (langsung maupun di balik reverse proxy Render/Railway)."""
+    forwardedProto = (
+        request.headers.get("x-forwarded-proto", "")
+        .split(",")[0]
+        .strip()
+        .lower()
+    )
+    if forwardedProto:
+        return forwardedProto == "https"
+    return request.url.scheme == "https"
+
+
 @router.post("/validasi", response_model=LoginResponse)
 def validasi(
     payload: LoginRequest,
+    request: Request,
     response: Response,
     sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, Any]:
@@ -38,12 +52,14 @@ def validasi(
         namaPengguna=payload.namaPengguna,
         kataSandi=payload.kataSandi,
     )
+    isHttps = _isPermintaanHttps(request)
     response.set_cookie(
         key=COOKIE_TOKEN_NAME,
         value=hasil["accessToken"],
         httponly=True,
         max_age=settings.jwt_expire_hours * 3600,
-        samesite="lax",
+        samesite="none" if isHttps else "lax",
+        secure=isHttps,
         path="/",
     )
     return hasil
@@ -51,13 +67,20 @@ def validasi(
 
 @router.post("/keluar", response_model=MessageResponse)
 def keluar(
+    request: Request,
     response: Response,
     token: Optional[str] = Depends(ekstrakTokenRequest),
     sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, str]:
     """UC-01 A3: Akhiri sesi login pengguna aktif."""
     hasil = sistem.keluar(token)
-    response.delete_cookie(key=COOKIE_TOKEN_NAME, path="/")
+    isHttps = _isPermintaanHttps(request)
+    response.delete_cookie(
+        key=COOKIE_TOKEN_NAME,
+        path="/",
+        samesite="none" if isHttps else "lax",
+        secure=isHttps,
+    )
     return hasil
 
 

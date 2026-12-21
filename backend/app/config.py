@@ -6,6 +6,7 @@ import hashlib
 import os
 from pathlib import Path
 import re
+from typing import Optional
 from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -15,15 +16,60 @@ load_dotenv(dotenv_path=ENV_PATH, override=False)
 
 
 def _normalize_database_url(raw_url: str) -> str:
-    """Pastikan skema URL PostgreSQL memakai driver SQLAlchemy psycopg (v3)."""
+    """Pastikan URL PostgreSQL memakai driver psycopg (v3) dan sslmode=require untuk Supabase."""
     url = (raw_url or "").strip()
     if url.startswith("postgres://"):
-        return "postgresql+psycopg://" + url[len("postgres://") :]
-    if url.startswith("postgresql://"):
-        return "postgresql+psycopg://" + url[len("postgresql://") :]
-    if url.startswith("postgresql+psycopg2://"):
-        return "postgresql+psycopg://" + url[len("postgresql+psycopg2://") :]
+        url = "postgresql+psycopg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
+    elif url.startswith("postgresql+psycopg2://"):
+        url = "postgresql+psycopg://" + url[len("postgresql+psycopg2://") :]
+
+    lower_url = url.lower()
+    if (
+        (".supabase.co" in lower_url or ".supabase.com" in lower_url)
+        and "sslmode=" not in lower_url
+    ):
+        separator = "&" if "?" in url else "?"
+        url = f"{url}{separator}sslmode=require"
     return url
+
+
+def _parse_cors_config(
+    raw_origins: str, raw_regex: str = ""
+) -> tuple[list[str], Optional[str]]:
+    """Pisahkan origin exact dan pola wildcard (mis. https://*.vercel.app) untuk CORSMiddleware."""
+    exact_origins: list[str] = []
+    regex_patterns: list[str] = []
+
+    for item in (raw_origins or "").split(","):
+        origin = item.strip().rstrip("/")
+        if not origin:
+            continue
+        if "*" in origin:
+            escaped = re.escape(origin).replace(r"\*", r"[^/]+")
+            regex_patterns.append(f"^{escaped}$")
+        else:
+            exact_origins.append(origin)
+
+    if raw_regex.strip():
+        regex_patterns.append(raw_regex.strip())
+
+    if not exact_origins and not regex_patterns:
+        exact_origins = ["http://localhost:5173"]
+
+    if (
+        "http://localhost:5173" in exact_origins
+        and "http://127.0.0.1:5173" not in exact_origins
+    ):
+        exact_origins.append("http://127.0.0.1:5173")
+
+    combined_regex = (
+        "|".join(f"(?:{pattern})" for pattern in regex_patterns)
+        if regex_patterns
+        else None
+    )
+    return exact_origins, combined_regex
 
 
 class Settings:
@@ -47,12 +93,12 @@ class Settings:
         self.jwt_expire_hours: int = int(os.getenv("JWT_EXPIRE_HOURS", "12"))
 
         raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173")
-        parsed_origins = [
-            origin.strip() for origin in raw_origins.split(",") if origin.strip()
-        ] or ["http://localhost:5173"]
-        if "http://localhost:5173" in parsed_origins and "http://127.0.0.1:5173" not in parsed_origins:
-            parsed_origins.append("http://127.0.0.1:5173")
-        self.cors_origins: list[str] = parsed_origins
+        raw_regex = os.getenv("CORS_ORIGIN_REGEX", "")
+        self.cors_origins: list[str]
+        self.cors_origin_regex: Optional[str]
+        self.cors_origins, self.cors_origin_regex = _parse_cors_config(
+            raw_origins, raw_regex
+        )
 
         self.storage_mode: str = os.getenv("STORAGE_MODE", "local").strip().lower()
         upload_dir_raw = os.getenv("UPLOAD_DIR", "uploads").strip() or "uploads"
@@ -62,8 +108,8 @@ class Settings:
         raw_sb_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
         self.supabase_url: str = re.sub(r"/rest/v1/?$", "", raw_sb_url)
         self.supabase_service_key: str = (
-            os.getenv("SUPABASE_SERVICE_KEY")
-            or os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+            os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+            or os.getenv("SUPABASE_SERVICE_KEY")
             or os.getenv("SUPABASE_KEY")
             or ""
         ).strip()

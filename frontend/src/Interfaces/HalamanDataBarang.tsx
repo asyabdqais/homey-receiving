@@ -7,6 +7,7 @@ import {
 import { Search } from "lucide-react";
 import { KartuBarang } from "@/components/KartuBarang";
 import { FormTambahBarang } from "@/Interfaces/FormTambahBarang";
+import { FormUbahBarang } from "@/Interfaces/FormUbahBarang";
 import {
   SkeletonGridBarang,
   useDelayedLoading,
@@ -39,6 +40,7 @@ interface DataBarangLocationState {
   barangDiubah?: BarangMasuk;
   waktuHabisIdBarang?: string;
   bukaTambah?: boolean;
+  ubahIdBarang?: string;
 }
 
 interface RingkasanKonfirmasiHapus {
@@ -75,6 +77,8 @@ export function HalamanDataBarang() {
   const tampilkanSkeleton = useDelayedLoading(memuat, 150);
 
   const [dialogTambahTerbuka, setDialogTambahTerbuka] = useState(false);
+  const [idBarangDiubah, setIdBarangDiubah] = useState<string | null>(null);
+  const [versiMuat, setVersiMuat] = useState(0);
   const [targetHapus, setTargetHapus] = useState<BarangMasuk | null>(null);
   const [ringkasanHapus, setRingkasanHapus] =
     useState<RingkasanKonfirmasiHapus | null>(null);
@@ -84,6 +88,9 @@ export function HalamanDataBarang() {
     const state = location.state as DataBarangLocationState | null;
     if (state?.bukaTambah) {
       setDialogTambahTerbuka(true);
+      navigate(location.pathname, { replace: true, state: null });
+    } else if (state?.ubahIdBarang) {
+      setIdBarangDiubah(state.ubahIdBarang);
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.pathname, location.state, navigate]);
@@ -243,6 +250,7 @@ export function HalamanDataBarang() {
     kataKunciDebounced,
     nilaiKategori,
     nilaiTanggal,
+    versiMuat,
     tampilBarangDiubah,
     tampilDaftarTanpaEdit,
     tampilHalaman,
@@ -328,7 +336,7 @@ export function HalamanDataBarang() {
   };
 
   const klikEdit = (idBarang: string) => {
-    navigate(`/barang/${idBarang}/ubah`);
+    setIdBarangDiubah(idBarang);
   };
 
   const klikHapus = (idBarang: string) => {
@@ -504,6 +512,27 @@ export function HalamanDataBarang() {
       <FormTambahBarang
         open={dialogTambahTerbuka}
         onOpenChange={setDialogTambahTerbuka}
+      />
+
+      {/* Pop-up Card Formulir Ubah Barang Masuk (UC-06) */}
+      <FormUbahBarang
+        open={!!idBarangDiubah}
+        idBarang={idBarangDiubah}
+        onOpenChange={(terbuka) => {
+          if (!terbuka) setIdBarangDiubah(null);
+        }}
+        onBerhasil={(barangDiubah) => {
+          tampilBarangDiubah(
+            barangDiubah,
+            barangDiubah.namaPengubah || "",
+            barangDiubah.waktuDiubah || ""
+          );
+          setVersiMuat((v) => v + 1);
+        }}
+        onBatasWaktuHabis={(idHabis) => {
+          tampilDaftarTanpaEdit(daftarBarangState, idHabis);
+          setVersiMuat((v) => v + 1);
+        }}
       />
 
       {/* Dialog Konfirmasi Hapus Barang (UC-07) */}

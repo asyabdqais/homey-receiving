@@ -154,7 +154,7 @@ class StorageService:
         """Unggah foto ke Supabase Storage via REST API httpx dan kembalikan public URL."""
         if not self._supabaseUrl or not self._supabaseServiceKey:
             raise GangguanSistemError(
-                "Konfigurasi SUPABASE_URL atau SUPABASE_SERVICE_KEY belum diatur di .env."
+                "Konfigurasi SUPABASE_URL atau SUPABASE_SERVICE_ROLE_KEY belum diatur di .env."
             )
 
         uploadUrl = (

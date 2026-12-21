@@ -6,6 +6,7 @@ from abc import ABC
 from datetime import date, datetime, timedelta
 import inspect
 from io import BytesIO
+import json
 from pathlib import Path
 import sys
 from unittest.mock import patch
@@ -24,7 +25,7 @@ from app.Artifacts.BaseEntity import BaseEntity
 from app.BusinessRules.Exceptions import ValidasiError
 from app.BusinessRules.Sistem import Sistem
 from app.BusinessRules.StorageService import StorageService
-from app.config import settings
+from app.config import _normalize_database_url, _parse_cors_config, settings
 from app.main import app
 
 
@@ -552,6 +553,8 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
     client = TestClient(app)
 
     assert client.get("/").status_code == 200
+    r_health = client.get("/health")
+    assert r_health.status_code == 200 and r_health.json() == {"status": "ok"}
     assert client.get("/docs").status_code == 200
 
     paths = client.get("/openapi.json").json().get("paths", {})
@@ -666,6 +669,9 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
             ),
         ),
         patch.object(BarangMasuk, "ambilSemuaBarang", return_value=[brg_aktif]),
+        patch.object(BarangMasuk, "simpanBarang", return_value=brg_aktif),
+        patch.object(BarangMasuk, "simpanPerubahan", return_value=brg_aktif),
+        patch.object(StorageService, "simpanFoto", return_value="https://example.supabase.co/storage/v1/object/public/barang-masuk/uji.jpg"),
         patch.object(BarangMasuk, "hapusBarang", return_value=True),
         patch.object(
             BarangMasuk,
@@ -695,6 +701,18 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
         )
         assert r_admin.status_code == 200
         token_admin = r_admin.json()["accessToken"]
+
+        # Verifikasi cookie lintas domain HTTPS (Vercel <-> Render/Railway)
+        r_https = client.post(
+            "/api/Sistem/validasi",
+            json={"namaPengguna": "admin", "kataSandi": "Admin#2026"},
+            headers={"X-Forwarded-Proto": "https"},
+        )
+        assert r_https.status_code == 200
+        set_cookie_https = r_https.headers.get("set-cookie", "").lower()
+        assert "samesite=none" in set_cookie_https and "secure" in set_cookie_https, (
+            f"Cookie lintas domain HTTPS wajib SameSite=None; Secure, aktual: {set_cookie_https}"
+        )
 
         assert (
             client.get(
@@ -794,6 +812,69 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
                 == 200
             )
 
+        # UC-03: Input Barang Masuk (valid, kategori/satuan 'dan lainnya', dan penolakan tanpa foto)
+        r_tambah_ok = client.post(
+            "/api/BarangMasuk",
+            headers={"Authorization": f"Bearer {token_rina}"},
+            data={
+                "tanggalDiterima": "2026-10-24",
+                "namaBarang": "Susu UHT Full Cream",
+                "kategori": "dan lainnya",
+                "kategoriLainnya": "Bahan Minuman",
+                "jumlah": "12",
+                "satuan": "dan lainnya",
+                "satuanLainnya": "karton",
+                "pemasok": "Toko Segar Jaya",
+                "catatan": "",
+            },
+            files={"foto": ("susu.jpg", b"\xff\xd8\xff\xe0dummyjpg", "image/jpeg")},
+        )
+        assert r_tambah_ok.status_code == 201
+
+        r_tambah_tanpa_foto = client.post(
+            "/api/BarangMasuk",
+            headers={"Authorization": f"Bearer {token_rina}"},
+            data={
+                "tanggalDiterima": "2026-10-24",
+                "namaBarang": "Susu UHT Full Cream",
+                "kategori": "Belanjaan",
+                "jumlah": "12",
+                "satuan": "liter",
+                "pemasok": "Toko Segar Jaya",
+            },
+        )
+        assert r_tambah_tanpa_foto.status_code == 400
+        assert r_tambah_tanpa_foto.json()["detail"] == "Foto barang wajib dilampirkan"
+
+        # UC-06: Ubah Barang Masuk valid (dalam 15 menit untuk karyawan & bebas waktu untuk admin)
+        r_edit_ok = client.put(
+            "/api/BarangMasuk/BRG001",
+            headers={"Authorization": f"Bearer {token_rina}"},
+            data={
+                "tanggalDiterima": "2026-10-24",
+                "namaBarang": "Susu UHT Full Cream",
+                "kategori": "Belanjaan",
+                "jumlah": "10",
+                "satuan": "liter",
+                "pemasok": "Toko Segar Jaya",
+            },
+        )
+        assert r_edit_ok.status_code == 200
+
+        r_edit_admin_lewat = client.put(
+            "/api/BarangMasuk/BRG002",
+            headers={"Authorization": f"Bearer {token_admin}"},
+            data={
+                "tanggalDiterima": "2026-10-24",
+                "namaBarang": "Gula Pasir",
+                "kategori": "Belanjaan",
+                "jumlah": "8",
+                "satuan": "unit",
+                "pemasok": "Toko Segar Jaya",
+            },
+        )
+        assert r_edit_admin_lewat.status_code == 200
+
         r_edit_lewat = client.put(
             "/api/BarangMasuk/BRG002",
             headers={"Authorization": f"Bearer {token_rina}"},
@@ -887,10 +968,122 @@ def verifikasi_koneksi_supabase() -> None:
     )
 
 
+def verifikasi_kesiapan_produksi_dan_ui_analis() -> None:
+    """Verifikasi kesiapan deploy produksi (Linux/Vercel/Supabase) dan kebersihan konten UI analis."""
+    repo_root = BACKEND_ROOT.parent
+    frontend_src = repo_root / "frontend" / "src"
+
+    # 1. Pastikan tidak ada folder sisa huruf kecil di backend/app & frontend/src (case-sensitivity Linux)
+    aktual_dir_backend = {p.name for p in (BACKEND_ROOT / "app").iterdir() if p.is_dir()}
+    assert "Artifacts" in aktual_dir_backend and "BusinessRules" in aktual_dir_backend
+    assert "artifacts" not in aktual_dir_backend and "business_rules" not in aktual_dir_backend
+    aktual_dir_frontend = {p.name for p in frontend_src.iterdir() if p.is_dir()}
+    assert "Interfaces" in aktual_dir_frontend and "interfaces" not in aktual_dir_frontend
+
+    # 2. Pastikan 0 URL localhost:8000 / 127.0.0.1:8000, 0 <input type="date">, dan 0 <select> native di frontend/src
+    for src_file in list(frontend_src.rglob("*.ts")) + list(frontend_src.rglob("*.tsx")):
+        isi = src_file.read_text(encoding="utf-8")
+        assert "http://localhost:8000" not in isi and "http://127.0.0.1:8000" not in isi, (
+            f"Hardcoded URL backend lokal ditemukan di {src_file}"
+        )
+        assert 'type="date"' not in isi and "type='date'" not in isi, (
+            f"Native <input type=\"date\"> ditemukan di {src_file}"
+        )
+        assert "<select" not in isi, f"Native <select> ditemukan di {src_file}"
+
+    # 3. Pastikan elemen wajib UC-01 ada di HalamanLogin.tsx dengan istilah analis Bahasa Indonesia
+    isi_login = (frontend_src / "Interfaces" / "HalamanLogin.tsx").read_text(encoding="utf-8")
+    for wajib_login in (
+        "Nama pengguna",
+        "Kata sandi",
+        "Masuk",
+        "Reset kata sandi",
+        "Karyawan lupa kata sandi? Hubungi administrator",
+    ):
+        assert wajib_login in isi_login, f"Elemen wajib UC-01 '{wajib_login}' hilang di HalamanLogin.tsx"
+
+    # 4. Pastikan konsistensi pop-up Dialog pada FormTambahBarang & FormUbahBarang
+    isi_tambah = (frontend_src / "Interfaces" / "FormTambahBarang.tsx").read_text(encoding="utf-8")
+    isi_ubah = (frontend_src / "Interfaces" / "FormUbahBarang.tsx").read_text(encoding="utf-8")
+    assert "DialogContent" in isi_tambah and "Formulir Tambah Barang Masuk" in isi_tambah
+    assert "DialogContent" in isi_ubah and "Formulir Ubah Barang Masuk" in isi_ubah
+
+    # 5. Pastikan konfigurasi Railway (Dockerfile, .dockerignore, railway.json, Procfile, requirements.txt, SSL Supabase, wildcard CORS)
+    dockerfile_txt = (BACKEND_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}" in dockerfile_txt
+    dockerignore_txt = (BACKEND_ROOT / ".dockerignore").read_text(encoding="utf-8")
+    assert ".env" in dockerignore_txt and ".venv/" in dockerignore_txt
+
+    railway_cfg = json.loads((BACKEND_ROOT / "railway.json").read_text(encoding="utf-8"))
+    assert railway_cfg.get("build", {}).get("builder") == "DOCKERFILE"
+    deploy_cfg = railway_cfg.get("deploy", {})
+    assert "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}" in deploy_cfg.get("startCommand", "")
+    assert deploy_cfg.get("healthcheckPath") == "/health"
+
+    procfile = (BACKEND_ROOT / "Procfile").read_text(encoding="utf-8")
+    assert "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}" in procfile
+
+    reqs = (BACKEND_ROOT / "requirements.txt").read_text(encoding="utf-8")
+    for pkg in (
+        "fastapi",
+        "uvicorn[standard]",
+        "sqlalchemy",
+        "psycopg[binary]",
+        "httpx",
+        "openpyxl>=3.1.5",
+        "PyJWT",
+        "python-multipart",
+        "python-dotenv",
+    ):
+        assert pkg in reqs, f"backend/requirements.txt belum mencantumkan {pkg}"
+
+    base_entity_src = (BACKEND_ROOT / "app" / "Artifacts" / "BaseEntity.py").read_text(encoding="utf-8")
+    assert "pool_pre_ping=True" in base_entity_src
+
+    sb_norm = _normalize_database_url(
+        "postgresql://postgres.ref:pwd@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"
+    )
+    assert sb_norm.startswith("postgresql+psycopg://") and "sslmode=require" in sb_norm
+
+    exact_cors, regex_cors = _parse_cors_config(
+        "https://homey.vercel.app/,https://*.vercel.app"
+    )
+    assert exact_cors == ["https://homey.vercel.app"]
+    assert regex_cors is not None
+    import re as _re
+    assert _re.match(regex_cors, "https://homey-preview-123.vercel.app") is not None
+    assert _re.match(regex_cors, "https://evil.com") is None
+
+    # 6. Pastikan frontend/vercel.json memiliki rewrite SPA & .env.example lengkap
+    vercel_cfg = json.loads((repo_root / "frontend" / "vercel.json").read_text(encoding="utf-8"))
+    assert any(
+        r.get("source") == "/(.*)" and r.get("destination") == "/index.html"
+        for r in vercel_cfg.get("rewrites", [])
+    ), "frontend/vercel.json wajib memiliki rewrite SPA /(.*) -> /index.html"
+
+    backend_env_ex = (BACKEND_ROOT / ".env.example").read_text(encoding="utf-8")
+    for wajib in (
+        "DATABASE_URL=",
+        "JWT_SECRET=",
+        "STORAGE_MODE=supabase",
+        "SUPABASE_URL=",
+        "SUPABASE_SERVICE_ROLE_KEY=",
+        "SUPABASE_BUCKET=barang-masuk",
+        "CORS_ORIGINS=",
+    ):
+        assert wajib in backend_env_ex, f"backend/.env.example belum mencantumkan {wajib}"
+
+    frontend_env_ex = (repo_root / "frontend" / ".env.example").read_text(encoding="utf-8")
+    assert "VITE_API_BASE_URL=" in frontend_env_ex, "frontend/.env.example belum mencantumkan VITE_API_BASE_URL="
+
+    print("[OK] Kesiapan deploy produksi (Linux case-sensitivity, Vercel SPA, .env.example, 0 hardcoded URL, UI analis, pop-up konsisten) valid.")
+
+
 if __name__ == "__main__":
     verifikasi_guardrail_anti_sql_di_router()
     verifikasi_kontrak_nama_uml_camelcase()
     verifikasi_4_pilar_oop()
     verifikasi_overload_dan_validasi_sistem()
     verifikasi_alur_http_uc01_sd_uc09()
+    verifikasi_kesiapan_produksi_dan_ui_analis()
     verifikasi_koneksi_supabase()

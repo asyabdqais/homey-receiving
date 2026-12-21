@@ -6,18 +6,29 @@ import {
   Route,
   Routes,
   useLocation,
+  useParams,
 } from "react-router-dom";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { NavbarHomey } from "@/components/NavbarHomey";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { Beranda } from "@/Interfaces/Beranda";
-import { FormUbahBarang } from "@/Interfaces/FormUbahBarang";
 import { HalamanDataBarang } from "@/Interfaces/HalamanDataBarang";
 import { HalamanKelolaAkun } from "@/Interfaces/HalamanKelolaAkun";
 import { HalamanLogin } from "@/Interfaces/HalamanLogin";
 import { HalamanResetPassword } from "@/Interfaces/HalamanResetPassword";
 import { HalamanRiwayat } from "@/Interfaces/HalamanRiwayat";
+
+function RedirectUbahBarang() {
+  const { idBarang } = useParams<{ idBarang: string }>();
+  return (
+    <Navigate
+      to="/data-barang"
+      state={idBarang ? { ubahIdBarang: idBarang } : null}
+      replace
+    />
+  );
+}
 
 /**
  * Indikator progress tipis di bagian paling atas saat perpindahan rute.
@@ -133,7 +144,7 @@ function KontenAplikasi() {
           />
           <Route
             path="/barang/:idBarang/ubah"
-            element={<FormUbahBarang />}
+            element={<RedirectUbahBarang />}
           />
           <Route path="/riwayat" element={<HalamanRiwayat />} />
           <Route path="/kelola-akun" element={<HalamanKelolaAkun />} />
