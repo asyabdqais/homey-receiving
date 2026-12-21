@@ -71,7 +71,7 @@ export function HalamanResetPassword() {
         name="email"
         type="email"
         pill
-        placeholder="Masukkan email"
+        placeholder="nama@domain.com"
         leftIcon={<Mail className="h-4 w-4" strokeWidth={1.6} />}
         autoComplete="email"
         autoCapitalize="off"
@@ -126,9 +126,12 @@ export function HalamanResetPassword() {
           noValidate
           className="rounded-2xl border border-homey-soft-border bg-white p-6 md:p-8 shadow-[0_1px_3px_rgba(24,36,29,0.04)]"
         >
-          <h1 className="mb-5 font-sans text-[24px] font-bold leading-tight tracking-[-0.02em] text-homey-dark">
+          <h1 className="font-sans text-[24px] font-bold leading-tight tracking-[-0.02em] text-homey-dark">
             Reset Kata Sandi
           </h1>
+          <p className="mt-1.5 mb-5 text-[14px] text-homey-muted">
+            Masukkan email administrator yang terdaftar
+          </p>
 
           {tampilkanKolomEmail()}
 

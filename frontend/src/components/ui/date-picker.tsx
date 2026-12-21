@@ -34,7 +34,7 @@ const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
       id,
       value,
       onChange,
-      placeholder = "Pilih tanggal",
+      placeholder = "dd/mm/yyyy",
       hasError = false,
       disabled = false,
       className,
@@ -62,7 +62,7 @@ const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
     };
 
     const labelTanggal = selectedDate
-      ? format(selectedDate, "d MMMM yyyy", { locale: idLocale })
+      ? format(selectedDate, "dd/MM/yyyy", { locale: idLocale })
       : "";
 
     const handleSelect = (day: Date | undefined) => {
