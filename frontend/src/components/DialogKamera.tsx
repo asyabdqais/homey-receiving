@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,24 +27,33 @@ export function DialogKamera({
   onFallbackFilePicker,
 }: DialogKameraProps) {
   const kameraAktif = useMemo(() => kamera ?? new Kamera(), [kamera]);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const [pesanGagal, setPesanGagal] = useState<string | null>(null);
   const [siap, setSiap] = useState(false);
 
   useEffect(() => {
     if (!open) {
       kameraAktif.klikBatal();
+      if (videoEl) {
+        videoEl.srcObject = null;
+      }
       setSiap(false);
       setPesanGagal(null);
       return;
     }
 
+    if (!videoEl) return;
+
     let dibatalkan = false;
-    async function bukaKameraPerangkat() {
+    setSiap(false);
+    setPesanGagal(null);
+
+    async function bukaKameraPerangkat(elemenVideo: HTMLVideoElement) {
       try {
-        await kameraAktif.buka(videoRef.current);
+        await kameraAktif.buka(elemenVideo);
         if (dibatalkan) {
           kameraAktif.klikBatal();
+          elemenVideo.srcObject = null;
           return;
         }
         setSiap(true);
@@ -58,19 +67,20 @@ export function DialogKamera({
       }
     }
 
-    void bukaKameraPerangkat();
+    void bukaKameraPerangkat(videoEl);
     return () => {
       dibatalkan = true;
       kameraAktif.klikBatal();
+      videoEl.srcObject = null;
     };
-  }, [open, kameraAktif]);
+  }, [open, videoEl, kameraAktif]);
 
   const prosesAmbilFoto = async () => {
-    const video = videoRef.current;
-    if (!video) return;
+    if (!videoEl) return;
     try {
-      const fileTangkapan = await kameraAktif.ambilFoto(video);
+      const fileTangkapan = await kameraAktif.ambilFoto(videoEl);
       const fileDisimpan = kameraAktif.klikSimpan() ?? fileTangkapan;
+      videoEl.srcObject = null;
       onCapture(fileDisimpan);
       onClose();
     } catch {
@@ -80,6 +90,9 @@ export function DialogKamera({
 
   const prosesBatal = () => {
     kameraAktif.klikBatal();
+    if (videoEl) {
+      videoEl.srcObject = null;
+    }
     onClose();
   };
 
@@ -113,7 +126,8 @@ export function DialogKamera({
         ) : (
           <div className="relative overflow-hidden rounded-xl border border-homey-soft-border bg-homey-dark">
             <video
-              ref={videoRef}
+              ref={setVideoEl}
+              autoPlay
               playsInline
               muted
               className="aspect-video w-full object-cover"

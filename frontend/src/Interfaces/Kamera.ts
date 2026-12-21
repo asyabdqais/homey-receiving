@@ -19,32 +19,75 @@ export class Kamera {
 
     this.klikBatal();
 
+    let stream: MediaStream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-        audio: false,
-      });
-      this.stream = stream;
-
-      if (videoElement) {
-        videoElement.srcObject = stream;
-        await videoElement.play();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
       }
-      return stream;
     } catch {
       throw new Error(
         "Izin kamera tidak tersedia atau kamera tidak terdeteksi di perangkat ini."
       );
     }
+
+    this.stream = stream;
+
+    if (videoElement) {
+      videoElement.muted = true;
+      videoElement.playsInline = true;
+      videoElement.autoplay = true;
+      videoElement.srcObject = stream;
+
+      await new Promise<void>((resolve) => {
+        if (videoElement.readyState >= 2 && videoElement.videoWidth > 0) {
+          resolve();
+          return;
+        }
+        let selesai = false;
+        const akhiri = () => {
+          if (selesai) return;
+          selesai = true;
+          videoElement.removeEventListener("loadeddata", akhiri);
+          videoElement.removeEventListener("loadedmetadata", akhiri);
+          window.clearTimeout(timer);
+          resolve();
+        };
+        const timer = window.setTimeout(akhiri, 2500);
+        videoElement.addEventListener("loadeddata", akhiri, { once: true });
+        videoElement.addEventListener("loadedmetadata", akhiri, { once: true });
+      });
+
+      try {
+        await videoElement.play();
+      } catch {
+        // Abaikan jika browser sudah memutar stream via autoplay
+      }
+    }
+    return stream;
   }
 
   /**
    * UC-03 A1: Mengambil satu frame foto dari elemen <video> menjadi objek File JPEG.
    */
   public async ambilFoto(videoElement: HTMLVideoElement): Promise<File> {
+    if (
+      !videoElement.srcObject ||
+      videoElement.videoWidth <= 0 ||
+      videoElement.videoHeight <= 0
+    ) {
+      throw new Error("Pratinjau kamera belum siap.");
+    }
     const canvas = document.createElement("canvas");
-    canvas.width = videoElement.videoWidth || 1280;
-    canvas.height = videoElement.videoHeight || 720;
+    canvas.width = videoElement.videoWidth;
+    canvas.height = videoElement.videoHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       throw new Error("Gagal menyiapkan kanvas pengambilan foto.");
