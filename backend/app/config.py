@@ -125,6 +125,10 @@ class Settings:
         self.reset_token_expire_minutes: int = int(
             os.getenv("RESET_TOKEN_EXPIRE_MINUTES", "15")
         )
+        raw_tz = os.getenv("APP_TIMEZONE", "Asia/Jakarta").strip() or "Asia/Jakarta"
+        self.app_timezone: str = (
+            raw_tz if re.fullmatch(r"[A-Za-z0-9_/+:-]+", raw_tz) else "Asia/Jakarta"
+        )
         env_frontend_url = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
         if env_frontend_url:
             self.frontend_url: str = env_frontend_url

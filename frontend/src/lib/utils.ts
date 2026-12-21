@@ -36,17 +36,27 @@ export function formatTanggalIndo(isoDate: string | null | undefined): string {
 }
 
 /**
- * Format string timestamp ISO menjadi jam.menit (contoh "08.15").
+ * Format string timestamp ISO menjadi jam.menit (contoh "08.15", "23.56").
  */
 export function formatJamMenit(isoTimestamp: string | null | undefined): string {
   if (!isoTimestamp) return "";
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(isoTimestamp)) {
+    const d = new Date(isoTimestamp);
+    if (!Number.isNaN(d.getTime())) {
+      return `${String(d.getHours()).padStart(2, "0")}.${String(
+        d.getMinutes()
+      ).padStart(2, "0")}`;
+    }
+  }
   const match = isoTimestamp.match(/T(\d{2}):(\d{2})/);
   if (match) {
-    return `${Number(match[1])}.${match[2]}`;
+    return `${match[1]}.${match[2]}`;
   }
   const d = new Date(isoTimestamp);
   if (Number.isNaN(d.getTime())) return "";
-  return `${d.getHours()}.${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${String(d.getHours()).padStart(2, "0")}.${String(
+    d.getMinutes()
+  ).padStart(2, "0")}`;
 }
 
 /**

@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Any, Optional
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
 
 from app.config import settings
@@ -26,7 +26,7 @@ class BaseEntity(ABC):
     def _getEngine(cls) -> Engine:
         """Inisialisasi lazy SQLAlchemy Engine menggunakan driver psycopg v3."""
         if BaseEntity._engine is None:
-            BaseEntity._engine = create_engine(
+            engine = create_engine(
                 settings.database_url,
                 pool_pre_ping=True,
                 pool_recycle=300,
@@ -34,6 +34,18 @@ class BaseEntity(ABC):
                 max_overflow=5,
                 connect_args={"prepare_threshold": None},
             )
+
+            @event.listens_for(engine, "connect")
+            def _aturZonaWaktuSesi(
+                dbapiConnection: Any, _connectionRecord: Any
+            ) -> None:
+                zonaWaktu = settings.app_timezone
+                with dbapiConnection.cursor() as cursor:
+                    cursor.execute(f"SET TIME ZONE '{zonaWaktu}'")
+                if not getattr(dbapiConnection, "autocommit", False):
+                    dbapiConnection.commit()
+
+            BaseEntity._engine = engine
         return BaseEntity._engine
 
     @classmethod
