@@ -17,9 +17,13 @@ frontend/dist/
 # Agent configuration
 .agents/
 
-# Uploads (keep directory via .gitkeep)
+# Uploads (keep directory via .gitkeep & 4 seed product photos)
 backend/uploads/*
 !backend/uploads/.gitkeep
+!backend/uploads/gula-pasir.jpg
+!backend/uploads/gelas-cup-12oz.jpg
+!backend/uploads/biji-kopi-arabika.jpg
+!backend/uploads/susu-uht-full-cream.jpg
 
 # Logs & OS files
 *.log

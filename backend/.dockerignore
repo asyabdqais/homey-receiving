@@ -8,3 +8,7 @@ __pycache__/
 tests/
 uploads/*
 !uploads/.gitkeep
+!uploads/gula-pasir.jpg
+!uploads/gelas-cup-12oz.jpg
+!uploads/biji-kopi-arabika.jpg
+!uploads/susu-uht-full-cream.jpg
