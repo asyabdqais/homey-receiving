@@ -206,7 +206,7 @@ def verifikasi_4_pilar_oop() -> None:
         namaLengkap="Andi Pratama",
         namaPengguna="admin",
         kataSandi="rahasia",
-        email="admin.homey@gmail.com",
+        email="homeyadminbangau@gmail.com",
     )
     rina = Karyawan(
         idAkun="AKN002",
@@ -593,7 +593,7 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
         idAkun="AKN001",
         namaLengkap="Andi Pratama",
         namaPengguna="admin",
-        email="admin.homey@gmail.com",
+        email="homeyadminbangau@gmail.com",
     )
     rina_obj = Karyawan(
         idAkun="AKN002",
@@ -652,7 +652,7 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
         patch.object(
             Akun,
             "cekEmail",
-            side_effect=lambda em: em.strip().lower() == "admin.homey@gmail.com",
+            side_effect=lambda em: em.strip().lower() == "homeyadminbangau@gmail.com",
         ),
         patch.object(Akun, "cekNamaPengguna", return_value=True),
         patch.object(Akun, "simpanAkunBaru", return_value=rina_obj),
@@ -786,13 +786,13 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
 
         client.cookies.clear()
         r_rs_salah = client.post(
-            "/api/Sistem/kirimTautanReset", json={"email": "admin.homey@gmail.co"}
+            "/api/Sistem/kirimTautanReset", json={"email": "homeyadminbangau@gmail.co"}
         )
         assert r_rs_salah.status_code == 400
         assert r_rs_salah.json()["detail"] == "Email tidak terdaftar"
 
         r_rs_ok = client.post(
-            "/api/Sistem/kirimTautanReset", json={"email": "admin.homey@gmail.com"}
+            "/api/Sistem/kirimTautanReset", json={"email": "homeyadminbangau@gmail.com"}
         )
         assert r_rs_ok.status_code == 200
         assert "simulasiTautan" in r_rs_ok.json()

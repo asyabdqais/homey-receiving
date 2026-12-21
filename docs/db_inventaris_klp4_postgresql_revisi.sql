@@ -105,7 +105,7 @@ ORDER BY b.tanggal_diterima DESC, b.waktu_ditambahkan DESC;
 -- Kata sandi di-hash dengan bcrypt (minimal 8 karakter)
 -- -----------------------------------------------------
 INSERT INTO akun (id_akun, nama_lengkap, nama_pengguna, kata_sandi, email, peran, tanggal_dibuat) VALUES
-('AKN001', 'Andi Pratama', 'admin', crypt('Admin#2026', gen_salt('bf')), 'admin.homey@gmail.com', 'administrator', '2026-01-05 08:00:00'),
+('AKN001', 'Andi Pratama', 'admin', crypt('Admin#2026', gen_salt('bf')), 'homeyadminbangau@gmail.com', 'administrator', '2026-01-05 08:00:00'),
 ('AKN002', 'Rina',         'rina',  crypt('Rina#2026',  gen_salt('bf')), NULL,                    'karyawan',      '2026-02-10 08:00:00'),
 ('AKN003', 'Budi',         'budi',  crypt('Budi#2026',  gen_salt('bf')), NULL,                    'karyawan',      '2026-02-10 08:00:00'),
 ('AKN004', 'Sari',         'sari',  crypt('Sari#2026',  gen_salt('bf')), NULL,                    'karyawan',      '2026-03-01 08:00:00');

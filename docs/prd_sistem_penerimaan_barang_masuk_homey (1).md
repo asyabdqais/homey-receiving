@@ -26,7 +26,7 @@
 
 * **Hanya 2 peran pengguna:** `administrator` dan `karyawan` (dilarang menggunakan istilah `admin`/`petugas`).
 
-* **Akun `administrator` didaftarkan lewat *hardcode*** bersama emailnya (`admin.homey@gmail.com`). Registrasi lewat sistem hanya dilakukan oleh administrator dan otomatis membuat akun berperan `karyawan`.
+* **Akun `administrator` didaftarkan lewat *hardcode*** bersama emailnya (`homeyadminbangau@gmail.com`). Registrasi lewat sistem hanya dilakukan oleh administrator dan otomatis membuat akun berperan `karyawan`.
 
 | Peran (`peran`) | Hak Akses Utama |
 | ----- | ----- |
@@ -294,7 +294,7 @@ Wajib menggunakan tepat **2 tabel** dan **1 view** sesuai *Class Diagram* dan `d
 
 ### Data Simulasi Standar (Sesuai Skenario Analis)
 
-* **Administrator:** Andi Pratama (`admin` / `Admin#2026`, email: `admin.homey@gmail.com`)
+* **Administrator:** Andi Pratama (`admin` / `Admin#2026`, email: `homeyadminbangau@gmail.com`)
 
 * **Karyawan:** Rina (`rina` / `Rina#2026`), Budi (`budi` / `Budi#2026`), Sari (`sari` / `Sari#2026`)
 
