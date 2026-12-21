@@ -71,6 +71,7 @@ export function HalamanResetPassword() {
         name="email"
         type="email"
         pill
+        placeholder="Masukkan email"
         leftIcon={<Mail className="h-4 w-4" strokeWidth={1.6} />}
         autoComplete="email"
         autoCapitalize="off"
