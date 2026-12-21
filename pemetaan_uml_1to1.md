@@ -10,9 +10,9 @@ Dokumen ini memetakan secara 1-ke-1 seluruh elemen pada 6 dokumen analis revisi 
 | --- | --- | --- | --- |
 | `Artifacts` | `<<entity>>` | `backend/app/Artifacts/` | `BaseEntity` (ABC), `Akun` (`Administrator`, `Karyawan`), `BarangMasuk` |
 | `BusinessRules` | `<<control>>` | `backend/app/BusinessRules/` | `Sistem`, `StorageService`, `Exceptions` |
-| `Interfaces` | `<<boundary>>` | `frontend/src/Interfaces/` | `HalamanLogin`, `HalamanResetPassword`, `Beranda`, `HalamanKelolaAkun`, `HalamanDataBarang`, `FormTambahBarang`, `FormUbahBarang`, `HalamanRiwayat`, `Kamera`, `HalamanSebelumnya` |
+| `Interfaces` | `<<boundary>>` | `frontend/src/Interfaces/` | `HalamanLogin`, `HalamanResetPassword`, `Email`, `Beranda`, `HalamanKelolaAkun`, `HalamanDataBarang`, `FormTambahBarang`, `FormUbahBarang`, `HalamanRiwayat`, `Kamera`, `HalamanSebelumnya` |
 
-> **Catatan `<<boundary>> Email`:** Sesuai spesifikasi UC-04 (`docs/usecase spesifikasi klp 4 revisi.pdf` hlm. 8–10), pengisian dan penyimpanan kata sandi baru dilakukan pada halaman sistem email eksternal di luar aplikasi HOMEY (tidak ada formulir kata sandi baru di dalam HOMEY).
+> **Catatan `<<boundary>> Email`:** Pengiriman tautan reset kata sandi administrator (UC-04, SD hlm. 21) dikirim via Resend HTTP API ke email administrator terdaftar (`homeyadminbangau@gmail.com`) dengan token JWT sekali pakai berbatas 15 menit menuju boundary `Email` (`/email/reset-password`).
 
 ---
 
@@ -81,6 +81,7 @@ Seluruh 10 boundary UML memiliki nama file, nama fungsi/metode, dan nama paramet
 | --- | --- | --- |
 | `HalamanLogin` | `frontend/src/Interfaces/HalamanLogin.tsx` | `+tampil()`, `+tampilPesanKesalahan(pesan)`, `+inputKredensial(namaPengguna, kataSandi)`, `+klikMasuk()`, `+klikTautanReset()` |
 | `HalamanResetPassword` | `frontend/src/Interfaces/HalamanResetPassword.tsx` | `+tampil()`, `+tampilkanKolomEmail()`, `+tampilPesanEmailTidakTerdaftar()`, `+inputEmail(email)`, `+klikKirim()`, `+klikKembali()` |
+| `Email` | `frontend/src/Interfaces/Email.tsx` *(tujuan tautan email reset kata sandi UC-04)* | `+kirimTautanReset(email)`, `+bukaEmail()`, `+klikTautanReset()`, `+inputKataSandiBaru(kataSandi)`, `+klikSimpan()` |
 | `Beranda` | `frontend/src/Interfaces/Beranda.tsx` | `+tampil(peran)`, `+tampilDataBaru(dataBarang)`, `+tampilRiwayat(daftarRiwayat, kataSandi)`, `+tampilHasil(daftarBarang, jumlahData)`, `+klikMenuBeranda()`, `+klikTautanTelusuri()`, `+klikKeluar()` |
 | `HalamanKelolaAkun` | `frontend/src/Interfaces/HalamanKelolaAkun.tsx` | `+tampilDaftarAkun(daftarAkun)`, `+tampilFormTambahAkun()`, `+tampilFormUbahAkun(namaLengkap, namaPengguna)`, `+tampilFormGantiKataSandi()`, `+tampilKonfirmasiHapus(namaAkun)`, `+tampilPesanBerhasil()`, `+tampilPesanKesalahan(pesan)`, `+tutupDialog()`, `+klikMenuKelolaAkun()`, `+klikTambahAkun()`, `+inputDataAkun(namaLengkap, namaPengguna, kataSandi, konfirmasiKataSandi)`, `+klikSimpanAkun()`, `+klikUbah(idAkun)`, `+inputPerubahanAkun(namaLengkap, namaPengguna)`, `+klikSimpan()`, `+klikGantiKataSandi(idAkun)`, `+inputKataSandiBaru(kataSandi, konfirmasiKataSandi)`, `+klikHapus(idAkun)`, `+klikYaHapus()`, `+klikBatal()` |
 | `HalamanDataBarang` | `frontend/src/Interfaces/HalamanDataBarang.tsx` | `+tampilKartuBarang(daftarBarang)`, `+tampilDaftarBarang(daftarBarang)`, `+tampilDaftarTanpaEdit(daftarBarang)`, `+tampilHalaman(daftarBarang, nomorHalaman)`, `+tampilHasil(daftarBarang, jumlahData)`, `+tampilBarangDiubah(dataBarang, pengubah, waktuDiubah)`, `+tampilKonfirmasiHapus(namaBarang, tanggalDiterima, jumlah)`, `+tampilPesanTidakDitemukan()`, `+tampilPesanKesalahan(pesan)`, `+tutupDialog()`, `+klikMenuDataBarang()`, `+klikTombolTambahBarang()`, `+inputKataKunci(kataKunci)`, `+pilihFilter(kategori, tanggal)`, `+klikNomorHalaman(nomorHalaman)`, `+klikEdit(idBarang)`, `+klikHapus(idBarang)`, `+klikYaHapus()`, `+klikBatal()` |

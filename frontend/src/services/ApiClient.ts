@@ -33,6 +33,12 @@ export interface ResetPasswordResponse {
   simulasiTautan: string;
 }
 
+export interface SimpanKataSandiResetPayload {
+  token: string;
+  kataSandi: string;
+  konfirmasiKataSandi: string;
+}
+
 export interface MessageResponse {
   pesan: string;
 }
@@ -294,6 +300,18 @@ export class ApiClient {
       {
         method: "POST",
         body: JSON.stringify({ email }),
+      }
+    );
+  }
+
+  public async simpanKataSandiReset(
+    payload: SimpanKataSandiResetPayload
+  ): Promise<MessageResponse> {
+    return this.requestJson<MessageResponse>(
+      "/api/Sistem/simpanKataSandiReset",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
       }
     );
   }

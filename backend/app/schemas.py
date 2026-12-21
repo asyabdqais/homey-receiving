@@ -19,6 +19,16 @@ class ResetPasswordRequest(BaseModel):
     email: str = Field(default="", description="Email administrator terdaftar")
 
 
+class SimpanKataSandiResetRequest(BaseModel):
+    token: str = Field(default="", description="Token reset dari tautan email")
+    kataSandi: str = Field(
+        default="", description="Kata sandi baru minimal 8 karakter"
+    )
+    konfirmasiKataSandi: str = Field(
+        default="", description="Konfirmasi kata sandi baru"
+    )
+
+
 class TambahAkunRequest(BaseModel):
     namaLengkap: str = Field(default="", description="Nama lengkap karyawan")
     namaPengguna: str = Field(

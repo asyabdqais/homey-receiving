@@ -231,6 +231,21 @@ class Akun(BaseEntity):
         return jumlah == 0
 
     @classmethod
+    def _ambilAdminByEmail(cls, email: str) -> Optional["Akun"]:
+        """Helper internal untuk mengambil akun administrator aktif berdasarkan email."""
+        row = cls._fetchOne(
+            """
+            SELECT id_akun, nama_lengkap, nama_pengguna, email, peran, is_active, tanggal_dibuat
+            FROM akun
+            WHERE LOWER(TRIM(email)) = LOWER(TRIM(:email))
+              AND peran = 'administrator'
+              AND is_active = TRUE
+            """,
+            {"email": email},
+        )
+        return cls._fromRow(row) if row is not None else None
+
+    @classmethod
     def cekEmail(cls, email: str) -> bool:
         """UC-04: Periksa apakah email terdaftar pada akun administrator aktif."""
         row = cls._fetchOne(
@@ -333,14 +348,30 @@ class Akun(BaseEntity):
         return cls._fromRow(row) if row is not None else None
 
     @classmethod
-    def simpanKataSandi(cls, idAkun: str, kataSandi: str) -> bool:
-        """UC-02: Ganti kata sandi akun karyawan aktif memakai pgcrypto crypt()."""
+    def simpanKataSandi(
+        cls,
+        idAkun: str,
+        kataSandi: str,
+        *,
+        izinkanAdministrator: bool = False,
+    ) -> bool:
+        """UC-02 & UC-04: Ganti kata sandi akun aktif memakai pgcrypto crypt().
+
+        Secara default (`izinkanAdministrator=False`, dipakai UC-02 Kelola Akun) hanya
+        memperbarui akun karyawan (`peran <> 'administrator'`). Khusus alur reset token
+        UC-04 (`izinkanAdministrator=True`), memperbarui akun administrator aktif.
+        """
+        filterPeran = (
+            "AND peran = 'administrator'"
+            if izinkanAdministrator
+            else "AND peran <> 'administrator'"
+        )
         affected = cls._execute(
-            """
+            f"""
             UPDATE akun
             SET kata_sandi = crypt(:kata_sandi, gen_salt('bf'))
             WHERE id_akun = :id_akun
-              AND peran <> 'administrator'
+              {filterPeran}
               AND is_active = TRUE
             """,
             {"id_akun": idAkun, "kata_sandi": kataSandi},

@@ -11,6 +11,7 @@ from urllib.parse import quote
 import uuid
 
 from fastapi import UploadFile
+import httpx
 import jwt
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -283,18 +284,151 @@ class Sistem:
 
         return tgl, namaBersih, katFinal, jumlahInt, satFinal, pemasokBersih
 
+    def _buatTokenReset(self, akun: Akun) -> str:
+        """Buat JWT token sekali pakai berbatas waktu untuk tautan reset kata sandi UC-04."""
+        sekarang = datetime.now(timezone.utc)
+        kedaluwarsa = sekarang + timedelta(
+            minutes=settings.reset_token_expire_minutes
+        )
+        payload = {
+            "sub": akun.idAkun,
+            "email": (akun.email or "").strip().lower(),
+            "peran": akun.peran,
+            "purpose": "reset_password",
+            "iat": int(sekarang.timestamp()),
+            "exp": int(kedaluwarsa.timestamp()),
+            "jti": uuid.uuid4().hex,
+        }
+        return jwt.encode(
+            payload, settings.jwt_secret, algorithm=settings.jwt_algorithm
+        )
+
+    def _verifikasiTokenReset(self, token: str) -> tuple[Akun, str]:
+        """Verifikasi token reset kata sandi administrator dari tautan email."""
+        bersih = (token or "").strip()
+        if not bersih or bersih in self._tokenDicabut:
+            raise ValidasiError(
+                "Tautan reset kata sandi tidak valid atau sudah digunakan. Silakan minta tautan baru."
+            )
+        try:
+            payload = jwt.decode(
+                bersih,
+                settings.jwt_secret,
+                algorithms=[settings.jwt_algorithm],
+            )
+        except jwt.ExpiredSignatureError as exc:
+            raise ValidasiError(
+                "Tautan reset kata sandi sudah kedaluwarsa. Silakan minta tautan baru."
+            ) from exc
+        except jwt.InvalidTokenError as exc:
+            raise ValidasiError(
+                "Tautan reset kata sandi tidak valid. Silakan minta tautan baru."
+            ) from exc
+
+        if payload.get("purpose") != "reset_password":
+            raise ValidasiError("Token reset kata sandi tidak valid.")
+
+        jti = str(payload.get("jti") or "")
+        if jti and jti in self._tokenDicabut:
+            raise ValidasiError(
+                "Tautan reset kata sandi sudah digunakan. Silakan minta tautan baru."
+            )
+
+        idAkun = str(payload.get("sub") or "")
+        akun = Akun.ambilDataAkun(idAkun) if idAkun else None
+        if akun is None or not akun.isActive or akun.peran != "administrator":
+            raise ValidasiError("Akun administrator tidak ditemukan atau tidak aktif.")
+        return akun, jti
+
+    def _kirimEmailViaResend(
+        self, emailTujuan: str, namaAdmin: str, tautanReset: str
+    ) -> bool:
+        """Kirim email tautan reset kata sandi ke inbox administrator memakai Resend HTTP API."""
+        if not settings.resend_api_key:
+            return False
+
+        menit = settings.reset_token_expire_minutes
+        htmlBody = f"""
+        <div style="font-family:'Plus Jakarta Sans',Arial,sans-serif;background:#F2F3EB;padding:32px 16px;color:#18241D;">
+          <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E1E4D8;border-radius:16px;padding:32px;">
+            <h2 style="margin:0 0 12px;color:#224E34;font-size:22px;">Reset Kata Sandi HOMEY</h2>
+            <p style="margin:0 0 16px;line-height:1.6;color:#18241D;">
+              Halo <strong>{namaAdmin}</strong>,<br/>
+              Kami menerima permintaan untuk mengatur ulang kata sandi akun administrator HOMEY Anda.
+            </p>
+            <p style="margin:24px 0;">
+              <a href="{tautanReset}"
+                 style="display:inline-block;background:#224E34;color:#FFFFFF;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:999px;">
+                Atur Kata Sandi Baru
+              </a>
+            </p>
+            <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#68736B;">
+              Tautan ini berlaku selama {menit} menit dan hanya dapat digunakan satu kali.
+              Jika tombol di atas tidak berfungsi, salin tautan berikut ke browser Anda:
+            </p>
+            <p style="margin:0;font-size:12px;word-break:break-all;color:#224E34;">
+              {tautanReset}
+            </p>
+          </div>
+        </div>
+        """
+        textBody = (
+            f"Halo {namaAdmin},\n\n"
+            f"Gunakan tautan berikut untuk mengatur kata sandi baru akun administrator HOMEY Anda "
+            f"(berlaku {menit} menit):\n{tautanReset}\n"
+        )
+
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                resp = client.post(
+                    "https://api.resend.com/emails",
+                    headers={
+                        "Authorization": f"Bearer {settings.resend_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "from": settings.resend_from_email,
+                        "to": [emailTujuan],
+                        "subject": "Reset Kata Sandi Administrator — HOMEY",
+                        "html": htmlBody,
+                        "text": textBody,
+                    },
+                )
+        except httpx.HTTPError as exc:
+            raise GangguanSistemError(
+                "Gagal menghubungi layanan pengiriman email reset kata sandi."
+            ) from exc
+
+        if resp.status_code not in (200, 201, 202):
+            raise GangguanSistemError(
+                f"Gagal mengirim email reset kata sandi (HTTP {resp.status_code})."
+            )
+        return True
+
     def _kirimTautanReset(self, email: str) -> dict[str, str]:
-        """UC-04 (SD hlm. 21-22): Terima `data email`, panggil `Akun.cekEmail(email)`, lalu kirim tautan ke boundary eksternal Email."""
+        """UC-04 (SD hlm. 21-22): Terima `data email`, panggil `Akun.cekEmail(email)`, lalu kirim tautan ke boundary Email."""
         emailBersih = (email or "").strip()
         if not emailBersih:
             raise ValidasiError("Kolom wajib diisi")
         if not Akun.cekEmail(emailBersih):
             raise ValidasiError("Email tidak terdaftar")
 
-        tokenSimulasi = uuid.uuid4().hex
+        akunAdmin = Akun._ambilAdminByEmail(emailBersih)
+        if akunAdmin is not None:
+            tokenReset = self._buatTokenReset(akunAdmin)
+            namaAdmin = akunAdmin.namaLengkap or "Administrator"
+        else:
+            tokenReset = uuid.uuid4().hex
+            namaAdmin = "Administrator"
+
         tautan = (
-            f"https://mail-reset.external.homey/reset-password"
-            f"?email={quote(emailBersih.lower())}&token={tokenSimulasi}"
+            f"{settings.frontend_url}/email/reset-password"
+            f"?token={quote(tokenReset)}"
+        )
+        terkirimNyata = self._kirimEmailViaResend(
+            emailTujuan=emailBersih.lower(),
+            namaAdmin=namaAdmin,
+            tautanReset=tautan,
         )
         return {
             "pesan": (
@@ -302,7 +436,32 @@ class Sistem:
                 "tautan itu, lalu masuk kembali di HOMEY."
             ),
             "email": emailBersih.lower(),
-            "simulasiTautan": tautan,
+            "simulasiTautan": "" if terkirimNyata else tautan,
+        }
+
+    def _simpanKataSandiReset(
+        self, token: str, kataSandi: str, konfirmasiKataSandi: str
+    ) -> dict[str, str]:
+        """UC-04 (SD hlm. 21): Simpan kata sandi baru administrator dari tautan email."""
+        akunAdmin, jti = self._verifikasiTokenReset(token)
+        self.validasiKataSandi(kataSandi, konfirmasiKataSandi)
+
+        berhasil = Akun.simpanKataSandi(
+            idAkun=str(akunAdmin.idAkun),
+            kataSandi=kataSandi,
+            izinkanAdministrator=True,
+        )
+        if not berhasil:
+            raise GangguanSistemError(
+                "Gagal memperbarui kata sandi administrator."
+            )
+
+        self._tokenDicabut.add(token.strip())
+        if jti:
+            self._tokenDicabut.add(jti)
+
+        return {
+            "pesan": "Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru."
         }
 
     def _simpanAkunBaru(

@@ -117,5 +117,24 @@ class Settings:
             os.getenv("SUPABASE_BUCKET", "barang-masuk").strip() or "barang-masuk"
         )
 
+        self.resend_api_key: str = os.getenv("RESEND_API_KEY", "").strip()
+        self.resend_from_email: str = (
+            os.getenv("RESEND_FROM_EMAIL", "HOMEY <onboarding@resend.dev>").strip()
+            or "HOMEY <onboarding@resend.dev>"
+        )
+        self.reset_token_expire_minutes: int = int(
+            os.getenv("RESET_TOKEN_EXPIRE_MINUTES", "15")
+        )
+        env_frontend_url = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
+        if env_frontend_url:
+            self.frontend_url: str = env_frontend_url
+        else:
+            https_origin = next(
+                (o for o in self.cors_origins if o.startswith("https://")), ""
+            )
+            self.frontend_url = https_origin or (
+                self.cors_origins[0] if self.cors_origins else "http://localhost:5173"
+            )
+
 
 settings = Settings()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC
+from contextlib import ExitStack
 from datetime import date, datetime, timedelta
 import inspect
 from io import BytesIO
@@ -631,7 +632,7 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
         waktuServer=sekarang,
     )
 
-    with (
+    patches = [
         patch.object(
             Akun,
             "validasi",
@@ -654,6 +655,13 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
             "cekEmail",
             side_effect=lambda em: em.strip().lower() == "homeyadminbangau@gmail.com",
         ),
+        patch.object(
+            Akun,
+            "_ambilAdminByEmail",
+            side_effect=lambda em: (
+                admin_obj if em.strip().lower() == "homeyadminbangau@gmail.com" else None
+            ),
+        ),
         patch.object(Akun, "cekNamaPengguna", return_value=True),
         patch.object(Akun, "simpanAkunBaru", return_value=rina_obj),
         patch.object(Akun, "simpanPerubahan", return_value=rina_obj),
@@ -672,6 +680,7 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
         patch.object(BarangMasuk, "simpanBarang", return_value=brg_aktif),
         patch.object(BarangMasuk, "simpanPerubahan", return_value=brg_aktif),
         patch.object(StorageService, "simpanFoto", return_value="https://example.supabase.co/storage/v1/object/public/barang-masuk/uji.jpg"),
+        patch.object(Sistem, "_kirimEmailViaResend", return_value=False),
         patch.object(BarangMasuk, "hapusBarang", return_value=True),
         patch.object(
             BarangMasuk,
@@ -683,7 +692,11 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
             "cariRiwayat",
             return_value=([{**brg_aktif._toDict(), "jumlahSatuan": "12 liter"}], 1),
         ),
-    ):
+    ]
+
+    with ExitStack() as stack:
+        for p in patches:
+            stack.enter_context(p)
         r_fail = client.post(
             "/api/Sistem/validasi", json={"namaPengguna": "rina", "kataSandi": "rina#2026"}
         )
@@ -796,6 +809,55 @@ def verifikasi_alur_http_uc01_sd_uc09() -> None:
         )
         assert r_rs_ok.status_code == 200
         assert "simulasiTautan" in r_rs_ok.json()
+        tautan_reset = r_rs_ok.json()["simulasiTautan"]
+        assert "/email/reset-password?token=" in tautan_reset
+        token_reset = tautan_reset.split("token=", 1)[1]
+
+        # Validasi kata sandi reset (pendek / tidak cocok / sukses / single-use)
+        assert (
+            client.post(
+                "/api/Sistem/simpanKataSandiReset",
+                json={
+                    "token": token_reset,
+                    "kataSandi": "pendek",
+                    "konfirmasiKataSandi": "pendek",
+                },
+            ).status_code
+            == 400
+        )
+        assert (
+            client.post(
+                "/api/Sistem/simpanKataSandiReset",
+                json={
+                    "token": token_reset,
+                    "kataSandi": "Admin#2027",
+                    "konfirmasiKataSandi": "Beda#2027",
+                },
+            ).status_code
+            == 400
+        )
+        r_rs_save = client.post(
+            "/api/Sistem/simpanKataSandiReset",
+            json={
+                "token": token_reset,
+                "kataSandi": "Admin#2027",
+                "konfirmasiKataSandi": "Admin#2027",
+            },
+        )
+        assert r_rs_save.status_code == 200
+
+        # Replay token sekali pakai wajib ditolak
+        assert (
+            client.post(
+                "/api/Sistem/simpanKataSandiReset",
+                json={
+                    "token": token_reset,
+                    "kataSandi": "Admin#2028",
+                    "konfirmasiKataSandi": "Admin#2028",
+                },
+            ).status_code
+            == 400
+        )
 
         for url in (
             "/api/BarangMasuk",
@@ -1070,6 +1132,8 @@ def verifikasi_kesiapan_produksi_dan_ui_analis() -> None:
         "SUPABASE_SERVICE_ROLE_KEY=",
         "SUPABASE_BUCKET=barang-masuk",
         "CORS_ORIGINS=",
+        "RESEND_API_KEY=",
+        "FRONTEND_URL=",
     ):
         assert wajib in backend_env_ex, f"backend/.env.example belum mencantumkan {wajib}"
 

@@ -22,6 +22,7 @@ from app.schemas import (
     MessageResponse,
     ResetPasswordRequest,
     ResetPasswordResponse,
+    SimpanKataSandiResetRequest,
 )
 
 router = APIRouter(prefix="/api/Sistem", tags=["Sistem"])
@@ -97,5 +98,18 @@ def kirimTautanReset(
     payload: ResetPasswordRequest,
     sistem: Sistem = Depends(dapatkanSistem),
 ) -> dict[str, str]:
-    """UC-04: Cek email administrator & kirim respons simulasi tautan (tanpa login)."""
+    """UC-04: Cek email administrator & kirim tautan reset ke email (tanpa login)."""
     return sistem._kirimTautanReset(payload.email)
+
+
+@router.post("/simpanKataSandiReset", response_model=MessageResponse)
+def simpanKataSandiReset(
+    payload: SimpanKataSandiResetRequest,
+    sistem: Sistem = Depends(dapatkanSistem),
+) -> dict[str, str]:
+    """UC-04 (SD hlm. 21): Simpan kata sandi baru administrator dari tautan email."""
+    return sistem._simpanKataSandiReset(
+        token=payload.token,
+        kataSandi=payload.kataSandi,
+        konfirmasiKataSandi=payload.konfirmasiKataSandi,
+    )

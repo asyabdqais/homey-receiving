@@ -13,6 +13,7 @@ import { NavbarHomey } from "@/components/NavbarHomey";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { Beranda } from "@/Interfaces/Beranda";
+import { Email } from "@/Interfaces/Email";
 import { HalamanDataBarang } from "@/Interfaces/HalamanDataBarang";
 import { HalamanKelolaAkun } from "@/Interfaces/HalamanKelolaAkun";
 import { HalamanLogin } from "@/Interfaces/HalamanLogin";
@@ -67,7 +68,8 @@ function RuteTerproteksi() {
       location.pathname &&
       location.pathname !== "/barang/tambah" &&
       location.pathname !== "/login" &&
-      location.pathname !== "/reset-password"
+      location.pathname !== "/reset-password" &&
+      location.pathname !== "/email/reset-password"
     ) {
       try {
         window.sessionStorage.setItem(
@@ -127,6 +129,7 @@ function KontenAplikasi() {
           <Route path="/login" element={<HalamanLogin />} />
         </Route>
         <Route path="/reset-password" element={<HalamanResetPassword />} />
+        <Route path="/email/reset-password" element={<Email />} />
 
         {/* Rute terproteksi sesi login */}
         <Route element={<RuteTerproteksi />}>

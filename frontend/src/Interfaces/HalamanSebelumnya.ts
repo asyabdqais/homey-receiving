@@ -1,7 +1,12 @@
 import type { NavigateFunction } from "react-router-dom";
 
 const STORAGE_KEY_RUTE_SEBELUMNYA = "homey_halaman_sebelumnya";
-const RUTE_DIABAIKAN = new Set(["/barang/tambah", "/login", "/reset-password"]);
+const RUTE_DIABAIKAN = new Set([
+  "/barang/tambah",
+  "/login",
+  "/reset-password",
+  "/email/reset-password",
+]);
 
 /**
  * <<boundary>> HalamanSebelumnya (paket Interfaces) sesuai Class Diagram & Sequence Diagram UC-03 A2.
